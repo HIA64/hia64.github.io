@@ -1,12 +1,3 @@
-/*Liquid Glass — iOS 26 / Apple Liquid Glass (performance-tuned)
-   Key principles:
-   - NO visible hard borders. Glass edges are defined only by
-     refraction, specular edge glow and shadow, exactly like iOS 26.
-   - Specular highlight: a radial-gradient "sheen" that shifts with
-     the mouse via --mx / --my (set in site.js).
-   - Depth: soft outer drop-shadow (not a border) beneath every surface.
-   - Active tab / selected state: a brighter inner surface, not a border.
-   - font: SF Pro on Apple devices, Inter elsewhere*/
 
 :root {
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
@@ -14,7 +5,6 @@
   --muted: rgba(255, 255, 255, .72);
   --spring: cubic-bezier(.34, 1.56, .64, 1);
   --ease: cubic-bezier(.2, .8, .2, 1);
-  /*Noise grain: very subtle, adds physical glass texture*/
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -38,9 +28,10 @@ body {
 
 a { color: inherit; }
 
-/*wallpaper*/
 .wall { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: linear-gradient(160deg, #bcd9e2, #8fbccb 60%, #6fa5bd); }
 .blob { position: absolute; border-radius: 50%; }
+.silk { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+html[data-wall="ios27"] .blob { display: none; }
 .b3 { width: 72vmax; height: 72vmax; left: -28vmax; top: -32vmax;
   background: radial-gradient(circle at 62% 62%, #e2f1f5 0%, #a9d0dc 55%, #7fb4c6 100%); }
 .b2 { width: 104vmax; height: 104vmax; left: -64vmax; bottom: -68vmax;
@@ -58,20 +49,12 @@ a { color: inherit; }
 .wrap { width: 100%; max-width: 1000px; margin: 0 auto; padding: 0 22px; }
 main { flex: 1; }
 
-/*THE GLASS MATERIAL — iOS 26 Liquid Glass recipe
-   No hard border. Edge definition comes from:
-     1. Specular edge glow  →  inset box-shadow with large blur
-     2. Surface sheen       →  radial-gradient chasing the mouse
-     3. Outer shadow        →  elevation / depth*/
 .glass {
   position: relative;
-  /* Surface: frosted, slightly warm tint + mouse-tracking specular */
   background:
-    /* mouse-tracking specular "hot spot" */
     radial-gradient(280px circle at var(--mx, 50%) var(--my, -20%),
       rgba(255, 255, 255, .28) 0%,
       transparent 60%),
-    /* diagonal base sheen — top-left lit, like visionos */
     linear-gradient(
       130deg,
       rgba(255, 255, 255, .30) 0%,
@@ -79,30 +62,19 @@ main { flex: 1; }
       rgba(255, 255, 255, .16) 70%,
       rgba(255, 255, 255, .06) 100%
     ),
-    /* body fill */
     rgba(38, 70, 102, .18);
 
   -webkit-backdrop-filter: blur(20px) saturate(190%) brightness(1.06);
   backdrop-filter: blur(20px) saturate(190%) brightness(1.06);
 
-  /* Shadows:
-       - specular top-left edge glow (replaces border)
-       - soft inner ambient (gives thickness)
-       - soft outer drop shadow (elevation)
-       - subtle bottom-edge darkening (ground shadow, like iOS dock)*/
   box-shadow:
-    /* top-left specular edge — the "glass rim" */
     inset 0.5px 0.5px 0 rgba(255, 255, 255, .85),
-    /* right/bottom inner darkening */
     inset -0.5px -0.5px 0 rgba(0, 0, 0, .08),
-    /* soft inner ambient glow */
     inset 0 0 32px rgba(255, 255, 255, .08),
-    /* outer elevation shadow */
     0 8px 32px rgba(6, 24, 54, .28),
     0 2px 8px rgba(6, 24, 54, .14);
 }
 
-/* Noise micro-texture on glass surfaces — tiny grain, like polished glass */
 .glass::after {
   content: "";
   position: absolute;
@@ -113,7 +85,6 @@ main { flex: 1; }
   pointer-events: none;
 }
 
-/* lightweight glass for many small tiles (no live backdrop-filter for perf)*/
 .lite {
   background:
     linear-gradient(
@@ -130,7 +101,6 @@ main { flex: 1; }
     0 1px 4px rgba(6, 24, 54, .12);
 }
 
-/* squircle app-icon tiles */
 .icon-sq {
   width: 60px; height: 60px; display: grid; place-items: center; border-radius: 18px; margin-bottom: 14px;
   background: linear-gradient(145deg, rgba(255, 255, 255, .36), rgba(255, 255, 255, .10));
@@ -143,9 +113,6 @@ main { flex: 1; }
 }
 .icon-sq svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-/* FLOATING NAV CAPSULE
-   iOS 26: nav bar is a free-floating pill, no border, pure glass.
-   The "active" link gets a brighter inset surface, not an outline.*/
 .topnav { position: fixed; top: 14px; left: 0; right: 0; z-index: 50; display: flex; justify-content: center; pointer-events: none; padding: 0 12px; }
 .nav-pill {
   pointer-events: auto; display: flex; align-items: center; gap: 4px;
@@ -160,9 +127,6 @@ main { flex: 1; }
   box-shadow: inset 0 -2px 5px rgba(20, 60, 100, .3), 0 2px 8px rgba(6, 24, 54, .22);
 }
 .logo .text { display: inline-block; white-space: nowrap; max-width: 240px; overflow: hidden; transition: max-width .55s var(--ease), opacity .3s; }
-.topnav.compact .nav-pill { transform: scale(.94); padding-left: 10px; }
-.topnav.compact .logo { margin-right: 4px; }
-.topnav.compact .logo .text { max-width: 0; opacity: 0; }
 .nav-pill nav { display: flex; gap: 2px; }
 .nav-pill nav a {
   text-decoration: none; color: var(--muted); font-weight: 500; font-size: 15px;
@@ -174,7 +138,6 @@ main { flex: 1; }
   background: rgba(255, 255, 255, .16);
   transform: translateY(-1px);
 }
-/* Active nav item: brighter inset fill, no border */
 .nav-pill nav a.active {
   color: #fff;
   background: linear-gradient(135deg, rgba(255, 255, 255, .38) 0%, rgba(255, 255, 255, .18) 100%);
@@ -184,7 +147,6 @@ main { flex: 1; }
     0 3px 12px rgba(6, 24, 54, .20);
 }
 
-/* HERO SECTION */
 .hero { text-align: center; padding: 44px 0 10px; }
 .hero h1 {
   margin: 0 0 18px; font-size: clamp(40px, 8.5vw, 78px); font-weight: 700; letter-spacing: -.045em; line-height: 1.02;
@@ -195,7 +157,6 @@ main { flex: 1; }
 
 .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
 
-/*All buttons: glass pill with specular edge glow, no border*/
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 12px;
   min-width: 230px; padding: 15px 30px; border-radius: 999px;
@@ -219,9 +180,6 @@ main { flex: 1; }
 }
 .btn:active { transform: scale(.96); transition-duration: .15s; }
 
-/* Prime CTA button — "white frosted glass" like iOS call-to-action pills.
-   Same glass language as everything else, just much brighter surface tint.
-   Dark text for contrast (same as Apple's primary CTA). */
 .btn.prime {
   color: #0b2442;
   text-shadow: none;
@@ -257,8 +215,6 @@ main { flex: 1; }
 
 .btn.dim { --o: .82; opacity: var(--o); }
 
-/* WIDGETS — like iOS home-screen widgets.
-   Hover: lift + brighter specular (spring bounce).*/
 .widgets { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 16px; max-width: 880px; margin: 58px auto 0; text-align: left; }
 .widget {
   display: flex; flex-direction: column; justify-content: space-between;
@@ -278,7 +234,6 @@ main { flex: 1; }
 .widget.wide .w-num { font-size: clamp(62px, 8vw, 84px); }
 .widget .w-sub { font-size: 15px; color: var(--muted); }
 
-/*SECTIONS*/
 section { padding: 60px 0 4px; }
 section h2 { margin: 0 0 16px; font-size: 32px; font-weight: 700; letter-spacing: -.03em; }
 .panel { padding: 30px 32px; border-radius: 36px; }
@@ -304,22 +259,18 @@ section h2 { margin: 0 0 16px; font-size: 32px; font-weight: 700; letter-spacing
 .cta { text-align: center; padding-top: 68px; }
 .cta p { color: var(--muted); max-width: 560px; margin: 0 auto 24px; }
 
-/*CATALOG — segmented control, search, version tiles*/
 .page-head { text-align: center; padding: 28px 0 8px; }
 .page-head h1 { margin: 0 0 8px; font-size: clamp(36px, 7vw, 60px); font-weight: 700; letter-spacing: -.045em; text-shadow: 0 2px 28px rgba(8, 40, 80, .35); animation: blurIn .9s var(--ease) backwards; }
 .page-head p { margin: 0; color: rgba(255, 255, 255, .86); animation: blurIn .9s .1s var(--ease) backwards; }
 
 .tabs { display: flex; justify-content: center; margin: 32px 0 26px; }
 
-/* Segmented control: no border — the container is pure glass; the
-   active "lens" inside is a brighter glass puck. iOS 26 style. */
 .segmented {
   position: relative; display: inline-flex; max-width: 100%; overflow-x: auto; scrollbar-width: none;
   padding: 5px; border-radius: 999px; animation: riseIn .9s .2s var(--ease) backwards;
 }
 .segmented::-webkit-scrollbar { display: none; }
 
-/* The sliding "selected" puck — bright inner glass, no border */
 .seg-lens {
   position: absolute; top: 5px; bottom: 5px; left: 0; width: 0; border-radius: 999px; z-index: 0;
   background: linear-gradient(135deg, rgba(255, 255, 255, .56) 0%, rgba(255, 255, 255, .28) 100%);
@@ -345,7 +296,6 @@ section h2 { margin: 0 0 16px; font-size: 32px; font-weight: 700; letter-spacing
 .panel-head h2 { margin: 0; font-size: 30px; }
 .panel-head p { margin: 4px 0 0; color: var(--muted); font-size: 16px; }
 
-/* Search: glass pill, focus ring is a brighter specular glow (no colored outline) */
 .search-wrap {
   display: flex; align-items: center; gap: 10px;
   width: 100%; max-width: 440px; margin: 0 auto 30px; padding: 0 20px; border-radius: 999px;
@@ -368,7 +318,6 @@ section h2 { margin: 0 0 16px; font-size: 32px; font-weight: 700; letter-spacing
 .group h3 { margin: 0 0 12px 6px; font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .versions { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 
-/* Version tiles: lite glass, spring hover lift */
 .ver {
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
   padding: 13px 14px 13px 18px; border-radius: 22px; text-decoration: none; font-weight: 600;
@@ -386,7 +335,6 @@ section h2 { margin: 0 0 16px; font-size: 32px; font-weight: 700; letter-spacing
 }
 .ver:active { transform: scale(.96); }
 
-/* Download arrow circle */
 .ver .go {
   width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; flex: none; font-size: 13px;
   background: rgba(255, 255, 255, .22);
@@ -406,26 +354,21 @@ section h2 { margin: 0 0 16px; font-size: 32px; font-weight: 700; letter-spacing
 .ver.off:hover .go { background: rgba(255, 255, 255, .22); color: inherit; transform: none; box-shadow: inset 0.5px 0.5px 0 rgba(255, 255, 255, .70); }
 .empty { text-align: center; color: var(--muted); padding: 34px 0; }
 
-/* mod author buttons (catalog) */
 .authors { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 34px; }
 .btn.author { min-width: 0; padding: 12px 26px 12px 20px; font-size: 17px; }
 .btn.author .ic { width: 26px; height: 26px; }
 .btn.author small { font-size: 13px; }
 
-/* FOOTER — note pill + social dock*/
 footer { margin-top: 76px; padding: 0 0 30px; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
 .foot .note { display: inline-block; max-width: 100%; padding: 15px 24px; border-radius: 999px; color: var(--muted); font-size: 15px; line-height: 22px; white-space: nowrap; }
-/* rotating note: the clip box animates to the size of the current text */
 .note-clip { display: block; overflow: hidden; transition: width .7s var(--ease), height .7s var(--ease); }
 .note-text { display: block; width: max-content; white-space: nowrap; }
 
-/* creator notice (home page) */
 .creator { max-width: 760px; margin: 0 auto 22px; padding: 22px 30px; border-radius: 32px; text-align: center; color: rgba(255, 255, 255, .92); font-size: 15.5px; }
 .creator b { display: block; margin-bottom: 4px; font-size: 18px; font-weight: 650; letter-spacing: -.02em; color: #fff; }
 .creator a { font-weight: 600; text-underline-offset: 3px; }
 
-/* Social dock: each icon is its own glass puck, the dock is the container */
 .dock { display: flex; gap: 10px; padding: 9px; border-radius: 32px; }
 .dock a {
   width: 48px; height: 48px; display: grid; place-items: center; border-radius: 15px;
@@ -448,17 +391,14 @@ footer { margin-top: 76px; padding: 0 0 30px; }
 .dock a:active { transform: scale(.92); }
 .dock img { width: 22px; height: 22px; display: block; }
 
-/*ANIMATIONS*/
 @keyframes riseIn { from { opacity: 0; transform: translateY(24px) scale(.97); } to { opacity: var(--o, 1); transform: none; } }
 @keyframes blurIn { from { opacity: 0; transform: translateY(18px); filter: blur(10px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes dropIn { from { opacity: 0; transform: translateY(-30px) scale(.92); } to { opacity: 1; transform: none; } }
 @keyframes pop { from { opacity: 0; transform: scale(.88) translateY(10px); } to { opacity: 1; transform: none; } }
 
-/* Scroll reveal */
 .js .reveal:not(.in) { opacity: 0; }
 .reveal.in { animation: riseIn .8s var(--ease) backwards; animation-delay: var(--d, 0ms); }
 
-/* FALLBACKS*/
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass { background: rgba(46, 80, 116, .88); }
 }
@@ -466,7 +406,6 @@ footer { margin-top: 76px; padding: 0 0 30px; }
   .glass { background: rgba(46, 80, 116, .94); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
-/* RESPONSIVE */
 @media (max-width: 760px) {
   body { padding-top: 84px; }
   .glass { -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%); }
@@ -477,7 +416,6 @@ footer { margin-top: 76px; padding: 0 0 30px; }
   .foot .note { padding: 13px 16px; }
   .creator { padding: 20px 22px; border-radius: 28px; }
   .panel { padding: 24px 22px; border-radius: 30px; }
-  .logo .text { display: none; }
   .foot { justify-content: center; }
 }
 
@@ -487,13 +425,10 @@ footer { margin-top: 76px; padding: 0 0 30px; }
 }
 
 
-/*FINAL POLISH LAYER — hover stability + deeper Liquid Glass
-  (loaded last on purpose: it supersedes the older hover/shadow rules above) */
 :root {
-  --spring: cubic-bezier(.3, 1.22, .5, 1); /* softer overshoot: no edge jitter */
+  --spring: cubic-bezier(.3, 1.22, .5, 1);
   --noise-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
-  /* Glass thickness: soft top lip, cyan/magenta edge dispersion, bounce light from below */
   --inner:
     inset 0 1px 0 rgba(255, 255, 255, .38),
     inset 0 0 0 1px rgba(255, 255, 255, .05),
@@ -511,7 +446,6 @@ footer { margin-top: 76px; padding: 0 0 30px; }
   --elev-s: 0 4px 14px rgba(6, 24, 54, .20), 0 1px 4px rgba(6, 24, 54, .10);
 }
 
-/* NO MORE HOVER FLICKER */
 .glass, .lite { --reach: 0px; }
 .widget, .card { --reach: 18px; }
 .btn           { --reach: 14px; }
@@ -528,10 +462,8 @@ footer { margin-top: 76px; padding: 0 0 30px; }
 
 .widget, .card, .btn, .ver, .dock a { will-change: transform; backface-visibility: hidden; }
 
-/* disabled tiles used to lose their whole shadow on hover (a visible pop) */
 .ver.off:hover { box-shadow: var(--inner-s), var(--elev-s); }
 
-/*LIQUID GLASS */
 .glass {
   background:
     radial-gradient(340px circle at var(--mx, 50%) var(--my, -30%), rgba(255, 255, 255, .26), transparent 62%),
@@ -550,8 +482,6 @@ footer { margin-top: 76px; padding: 0 0 30px; }
     rgba(48, 82, 114, .24);
 }
 
-/* Specular rim: a 1px edge lit unevenly like real bevelled glass (bright top-left and
-   bottom-right, dark between) and it ignites right where the cursor is. */
 .glass::before, .lite::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
   background:
@@ -561,7 +491,6 @@ footer { margin-top: 76px; padding: 0 0 30px; }
   -webkit-mask-composite: xor; mask-composite: exclude;
 }
 
-/* one shadow recipe everywhere: thickness + dispersion + elevation */
 .glass, .lite, .btn.prime, .btn.prime:hover { box-shadow: var(--inner), var(--elev-1); }
 .widget:hover, .card:hover, .btn:hover, .ver:hover, .btn.prime:hover { box-shadow: var(--inner), var(--elev-2); }
 .search-wrap:focus-within { box-shadow: var(--inner), 0 0 0 3px rgba(255, 255, 255, .28), var(--elev-2); }
@@ -572,19 +501,13 @@ footer { margin-top: 76px; padding: 0 0 30px; }
 .seg-lens, .nav-pill nav a.active { box-shadow: var(--inner-s), var(--elev-s); }
 .seg-lens { box-shadow: var(--inner-s), 0 6px 20px rgba(6, 24, 54, .28); }
 
-/* nav links / tabs: no vertical movement (a 1px lift on a small target only jitters) */
 .nav-pill nav a:hover, .tab:hover { transform: none; }
 
-/* touch-down illumination, like pressing a glass key on iOS */
 .btn:not(.prime):active, .widget:active, .card:active { background-color: rgba(255, 255, 255, .20); }
 .ver:active { background-color: rgba(255, 255, 255, .20); }
 
-/* The wallpaper is static: no drifting blobs, so the glass never re-blurs a moving background. */
 
 
-/* LAST TWO TOUCHES */
-
-/* 1. "Browse the catalog": same liquid glass as its neighbours (no more white fill) */
 .btn.prime, .btn.prime:hover {
   color: #fff;
   text-shadow: 0 1px 8px rgba(8, 36, 70, .2);
@@ -597,8 +520,6 @@ footer { margin-top: 76px; padding: 0 0 30px; }
 }
 .btn.prime:active { background-color: rgba(255, 255, 255, .20); }
 
-/* 2. Version tiles: lift + swell, the glass lights up, the name leans in,
-      and the download arrow fills and keeps bobbing while you hover */
 .ver { transition: transform .45s var(--spring), box-shadow .35s, background-color .3s; }
 .ver:not(.off):hover {
   transform: translateY(-6px) scale(1.045);
@@ -614,7 +535,6 @@ footer { margin-top: 76px; padding: 0 0 30px; }
 }
 
 
-/* DISCLAIMER PAGE */
 .panel.doc { max-width: 820px; margin: 30px auto 0; padding: 14px 34px; }
 .doc ol { list-style: none; counter-reset: sec; margin: 0; padding: 0; }
 .doc li { counter-increment: sec; position: relative; padding: 22px 0 22px 52px; }
@@ -634,21 +554,17 @@ footer { margin-top: 76px; padding: 0 0 30px; }
 }
 
 
-/* ===== MOBILE FIXES & PERFORMANCE LAYER (last on purpose) ===== */
 html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
 body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
 @supports (min-height: 100dvh) { body { min-height: 100dvh; } .page { min-height: calc(100dvh - 92px); } }
 
-/* logo is a plain label now, not a link */
 .logo { cursor: default; user-select: none; -webkit-user-select: none; }
 .nav-pill { max-width: 100%; }
 
-/* cards never force the grid wider than the screen */
 .cards { grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
 .segmented { overscroll-behavior-x: contain; }
 .seg-lens { will-change: transform; }
 
-/* touch screens: no sticky :hover (it scaled/shifted blocks past the screen edge) */
 @media (hover: none) {
   .widget:hover, .card:hover, .btn:hover, .btn.prime:hover, .ver:hover, .ver:not(.off):hover,
   .dock a:hover, .search-wrap:focus-within, .nav-pill nav a:hover { transform: none !important; }
@@ -686,7 +602,6 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
   .doc h3 { font-size: 18px; }
   .doc p { font-size: 15px; }
 
-  /* mod picker: three equal columns that fit the screen, so the lens never scrolls away */
   .tabs { margin: 22px 0 18px; }
   .segmented { display: flex; width: 100%; overflow: hidden; }
   .tab { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center;
@@ -696,19 +611,13 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
 @media (max-width: 480px) {
   .topnav { top: 10px; padding: 0 8px; }
   .nav-pill { padding: 5px; }
-  .logo { display: none; }
-  .nav-pill nav { width: 100%; justify-content: space-between; }
   .nav-pill nav a { padding: 8px 12px; font-size: 14px; }
   body { padding-top: 76px; }
   .hero h1 { font-size: clamp(34px, 11vw, 48px); }
-  .dock { gap: 8px; padding: 7px; border-radius: 28px; }
+  .dock { gap: 8px; padding: 7px; border-radius: 28px; flex-wrap: wrap; justify-content: center; max-width: 100%; }
   .dock a { width: 44px; height: 44px; }
 }
 
-/* ===== phones & touch: the SAME Liquid Glass as desktop, tuned to stay smooth =====
-   Real backdrop blur + saturation stays (that is what makes it liquid glass). What is trimmed is
-   only what costs a lot and is invisible: smaller blur radius, no grain texture, no hover-only
-   helpers, no blur() in animations (animations are opacity/transform only). */
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {
   :root {
     --noise: linear-gradient(transparent, transparent);
@@ -719,12 +628,11 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
     backdrop-filter: blur(16px) saturate(210%) brightness(1.08);
   }
   .lite { -webkit-backdrop-filter: blur(12px) saturate(200%) brightness(1.06); backdrop-filter: blur(12px) saturate(200%) brightness(1.06); }
-  .glass::after, .lite::after { display: none; }       /* hover hit-area helper, useless on touch */
+  .glass::after, .lite::after { display: none; }
   .wall::after { display: none; }
   .widget, .card, .btn, .ver, .dock a { will-change: auto; backface-visibility: visible; }
   .glass, .lite { --reach: 0px; }
 
-  /* entrances: opacity + transform only (no filter: blur on text) */
   @keyframes blurIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
   @keyframes riseIn { from { opacity: 0; transform: translateY(20px) scale(.97); } to { opacity: var(--o, 1); transform: none; } }
   @keyframes dropIn { from { opacity: 0; transform: translateY(-18px) scale(.94); } to { opacity: 1; transform: none; } }
@@ -732,37 +640,15 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
   .ver { animation-duration: .4s; animation-delay: calc(min(var(--i, 0), 12) * 22ms); }
   .reveal.in { animation-duration: .65s; }
 
-  /* press feedback replaces hover on touch */
   .btn, .widget, .card, .ver, .dock a, .tab { transition: transform .35s var(--spring), background-color .25s; }
   .btn:active, .widget:active, .card:active { transform: scale(.975); transition-duration: .12s; }
   .ver:not(.off):active { transform: scale(.95); transition-duration: .12s; }
   .tab:active { transform: scale(.94); }
 }
 
-/* LOW-END TIER: only switched on for genuinely weak hardware that is measurably janky while
-   scrolling (see site.js), or manually with ?fx=low. Glass is painted instead of blurred. */
-.lowfx .glass, .lowfx .lite, .lowfx .btn.prime { -webkit-backdrop-filter: none; backdrop-filter: none; }
-.lowfx .nav-pill.glass { -webkit-backdrop-filter: blur(10px) saturate(170%); backdrop-filter: blur(10px) saturate(170%); }
-.lowfx .glass, .lowfx .btn.prime {
-  background:
-    radial-gradient(260px circle at var(--mx, 50%) var(--my, -30%), rgba(255, 255, 255, .30), transparent 62%),
-    linear-gradient(180deg, rgba(255, 255, 255, .24) 0%, rgba(255, 255, 255, .05) 40%, transparent 62%),
-    linear-gradient(130deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .06) 38%, rgba(255, 255, 255, .13) 70%, rgba(255, 255, 255, .06) 100%),
-    rgba(70, 125, 190, .16);
-}
-.lowfx .reveal.in, .lowfx .ver, .lowfx .hero .btn, .lowfx .hero h1, .lowfx .hero p.sub,
-.lowfx .page-head h1, .lowfx .page-head p, .lowfx .segmented { animation-delay: 0s !important; animation-duration: .3s !important; }
-
-
-/* === LIQUID GLASS v2: layered material ===
-   base tint / refraction / specular / edge / depth, all cool-toned.
-   site.js sets --la (angle toward the lamp), --sx/--sy (highlight spot)
-   per element, and adds html.refract in Chromium for the real lens.*/
 @property --la { syntax: '<angle>'; inherits: false; initial-value: 315deg; }
 
 :root {
-  /* EDGE + thickness: bright top lip, darker bottom lip, side reflections,
-     a second faint inner edge (the bezel), cold light inside the bevel */
   --inner:
     inset 0 1px 0 rgba(232, 252, 255, .55),
     inset 0 -1px 0 rgba(8, 40, 110, .22),
@@ -779,20 +665,15 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
     inset 2px 2px 5px -3px rgba(150, 230, 255, .55),
     inset -2px -2px 5px -3px rgba(120, 150, 255, .40),
     inset 0 -7px 10px -5px rgba(190, 240, 255, .18);
-  /* buttons are more convex: pillowy top, glowing underside */
   --inner-btn:
     var(--inner),
     inset 0 9px 14px -7px rgba(240, 253, 255, .32),
     inset 0 -11px 16px -7px rgba(150, 225, 255, .30);
-  /* DEPTH: blue-tinted contact shadow + a faint caustic of light under the glass */
   --elev-1: 0 12px 30px rgba(4, 26, 78, .30), 0 2px 8px rgba(4, 26, 78, .16), 0 18px 22px -16px rgba(130, 225, 255, .20);
   --elev-2: 0 26px 56px rgba(4, 26, 78, .38), 0 6px 18px rgba(4, 26, 78, .22), 0 24px 28px -16px rgba(130, 225, 255, .26);
   --elev-s: 0 4px 14px rgba(4, 26, 78, .22), 0 1px 4px rgba(4, 26, 78, .10);
 }
 
-/* BASE + SPECULAR layers (top to bottom):
-   cursor hot spot / main highlight / secondary glint (breaks symmetry) /
-   cool bounce light on the far side / vertical cyan wash / grain / tint */
 .glass { --tint: rgba(34, 78, 122, .16); }
 .lite  { --tint: rgba(48, 90, 130, .24); }
 .glass, .lite, .btn.prime, .btn.prime:hover {
@@ -807,8 +688,6 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
 }
 .btn.prime:active { background-color: rgba(255, 255, 255, .20); }
 
-/* EDGE layer: a conic rim that is brightest toward the lamp (--la), has a cooler
-   bounce on the opposite side, a darker lower edge, and still ignites under the cursor */
 .glass::before, .lite::before {
   padding: 1.5px;
   background:
@@ -820,21 +699,212 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
     linear-gradient(0deg, rgba(6, 38, 110, .34), transparent 46%);
 }
 
-/* convex buttons */
 .btn.glass, .btn.glass.prime { box-shadow: var(--inner-btn), var(--elev-1); }
 .btn.glass:hover, .btn.glass.prime:hover { box-shadow: var(--inner-btn), var(--elev-2); }
 
-/* REFRACTION layer (Chromium, set up by site.js): less blur so the background stays
-   readable, and the edge bends it like a lens. --refract is a per-element SVG filter. */
-.refract .nav-pill.glass, .refract .btn.glass, .refract .dock.glass, .refract .search-wrap.glass,
-.refract .segmented.glass, .refract .widget.glass, .refract .card.glass, .refract .creator.glass, .refract .note.glass {
-  backdrop-filter: blur(7px) var(--refract, ) saturate(200%) brightness(1.07);
-}
-
-/* keep the accessibility / no-backdrop fallbacks working over the new background */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass, .btn.prime, .btn.prime:hover { background: rgba(46, 80, 116, .88); }
 }
 @media (prefers-reduced-transparency: reduce) {
   .glass, .lite, .btn.prime, .btn.prime:hover { background: rgba(46, 80, 116, .94); }
 }
+
+
+.gl .glass, .gl .btn.prime, .gl .btn.prime:hover {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: var(--noise-soft);
+}
+.gl .btn.prime:active { background-color: rgba(255, 255, 255, .20); }
+
+
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  .wall { inset: auto; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; contain: strict; transform: translateZ(0); }
+  body { min-height: 100vh; min-height: 100svh; }
+  .page { min-height: calc(100vh - 92px); min-height: calc(100svh - 92px); }
+  .widget .w-num { font-variant-numeric: tabular-nums; }
+}
+
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  html.mgl .lite {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .06) 50%, rgba(255, 255, 255, .10)),
+      rgba(50, 98, 144, .34);
+    box-shadow: inset 0 1px 0 rgba(232, 252, 255, .45), inset 0 -1px 0 rgba(8, 40, 110, .16), 0 3px 10px rgba(4, 26, 78, .20);
+  }
+  html.mgl .lite::before { display: none; }
+  html.mgl .ver .go { box-shadow: inset 0 1px 0 rgba(232, 252, 255, .5); }
+  html.mgl .note-clip { transition: none; }
+}
+html.mgl .nav-pill.glass {
+  -webkit-backdrop-filter: blur(14px) saturate(180%) brightness(1.06); backdrop-filter: blur(14px) saturate(180%) brightness(1.06);
+  background:
+    radial-gradient(80% 90% at 28% 0%, rgba(236, 252, 255, .30), transparent 72%),
+    linear-gradient(180deg, rgba(190, 235, 255, .18), rgba(30, 90, 170, .12)),
+    rgba(40, 88, 134, .26);
+}
+
+html.potato {
+  --inner:
+    inset 0 1px 0 rgba(232, 252, 255, .50),
+    inset 0 -1px 0 rgba(8, 40, 110, .20),
+    inset 2px 3px 8px -4px rgba(150, 230, 255, .45),
+    inset -2px -3px 8px -4px rgba(120, 150, 255, .32),
+    inset 0 -10px 16px -10px rgba(160, 225, 255, .22);
+  --inner-s:
+    inset 0 1px 0 rgba(232, 252, 255, .55),
+    inset 0 -1px 0 rgba(8, 40, 110, .16),
+    inset 1px 2px 4px -3px rgba(150, 230, 255, .50);
+  --inner-btn: var(--inner), inset 0 7px 10px -6px rgba(240, 253, 255, .26);
+  --elev-1: 0 8px 22px rgba(4, 26, 78, .26), 0 1px 4px rgba(4, 26, 78, .14);
+  --elev-2: var(--elev-1);
+  --elev-s: 0 3px 8px rgba(4, 26, 78, .20);
+}
+html.potato .glass, html.potato .btn.prime, html.potato .btn.prime:hover {
+  -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%);
+  background:
+    radial-gradient(80% 55% at 28% 6%, rgba(236, 252, 255, .26), rgba(236, 252, 255, .04) 55%, transparent 74%),
+    linear-gradient(180deg, rgba(190, 235, 255, .14), rgba(190, 235, 255, .02) 42%, rgba(30, 90, 170, .10)),
+    rgba(40, 88, 134, .22);
+}
+html.potato .lite {
+  -webkit-backdrop-filter: blur(8px) saturate(160%); backdrop-filter: blur(8px) saturate(160%);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, .04) 50%, rgba(255, 255, 255, .08)),
+    rgba(50, 98, 144, .24);
+  box-shadow: inset 0 1px 0 rgba(232, 252, 255, .45), inset 0 -1px 0 rgba(8, 40, 110, .16), 0 3px 10px rgba(4, 26, 78, .20);
+}
+html.potato .lite::before { display: none; }
+html.potato .ver .go { box-shadow: inset 0 1px 0 rgba(232, 252, 255, .5); }
+html.potato .wall::after { display: none; }
+html.potato .note-clip { transition: none; }
+html.potato body { text-shadow: 0 1px 3px rgba(8, 36, 70, .22); }
+html.potato .hero h1, html.potato .page-head h1, html.potato .widget .w-num { text-shadow: 0 2px 12px rgba(8, 40, 80, .30); }
+html.potato .btn.prime, html.potato .btn.prime:hover { text-shadow: 0 1px 3px rgba(8, 36, 70, .22); }
+html.potato .reveal.in, html.potato .hero .btn, html.potato .hero h1, html.potato .hero p.sub,
+html.potato .page-head h1, html.potato .page-head p, html.potato .segmented { animation-delay: 0s !important; animation-duration: .3s !important; }
+html.potato .ver { animation: tileIn .28s ease-out backwards; animation-delay: calc(min(var(--i, 0), 8) * 18ms); }
+@keyframes tileIn { from { opacity: 0; } to { opacity: 1; } }
+
+.settings-btn {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-left: 4px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: rgba(255, 255, 255, .85); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .25s, color .25s, transform .45s var(--spring);
+}
+.settings-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform .6s var(--spring); }
+.settings-btn:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.settings-btn[aria-expanded="true"] { background: rgba(255, 255, 255, .26); color: #fff; }
+.settings-btn[aria-expanded="true"] svg { transform: rotate(60deg); }
+.settings-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, .85); outline-offset: 1px; }
+
+.settings-menu {
+  position: fixed; z-index: 60; width: 270px; max-width: calc(100vw - 16px); padding: 14px;
+  background: #fff; color: #000; border: 2px solid #000; border-radius: 8px;
+  font: 15px/1.4 Arial, Helvetica, sans-serif; letter-spacing: 0; text-shadow: none;
+}
+.settings-menu[hidden] { display: none; }
+.settings-menu .sm-title { display: block; margin: 14px 0 6px; font-weight: 700; color: #000; }
+.settings-menu .lite-toggle {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 0;
+  border: 0; background: none; color: #000; font: inherit; font-weight: 700; text-align: left; cursor: pointer;
+}
+.settings-menu .lever { width: 40px; height: 24px; background: #fff; border: 2px solid #000; box-shadow: none; }
+.settings-menu .lever i { top: 2px; left: 2px; width: 16px; height: 16px; background: #000; box-shadow: none; }
+.settings-menu .lite-toggle[aria-checked="true"] .lever { background: #9be39b; }
+.settings-menu .lite-toggle[aria-checked="true"] .lever i { transform: translateX(16px); }
+.sm-seg { display: flex; border: 2px solid #000; }
+.sm-seg button {
+  flex: 1; padding: 6px 8px; border: 0; background: #fff; color: #000; font: inherit; cursor: pointer;
+}
+.sm-seg button + button { border-left: 2px solid #000; }
+.sm-seg button[aria-checked="true"] { background: #000; color: #fff; }
+.settings-menu .sm-range { display: block; width: 100%; margin: 4px 0 2px; }
+@media (max-width: 480px) { .settings-btn { margin-left: 2px; } }
+
+.lite-toggle:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+.lever {
+  position: relative; flex: none; width: 40px; height: 24px; border-radius: 999px;
+  background: rgba(255, 255, 255, .20);
+  box-shadow: inset 0 1px 3px rgba(4, 24, 60, .35), inset 0 0 0 .5px rgba(255, 255, 255, .25);
+  transition: background .3s;
+}
+.lever i {
+  position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 5px rgba(4, 24, 60, .35), inset 0 -1px 2px rgba(0, 0, 0, .10);
+  transition: transform .4s var(--spring);
+}
+
+.logo { gap: 0; flex: none; max-width: 320px; transition: max-width .6s var(--ease), margin .5s var(--ease), opacity .35s; }
+.logo .text { padding-left: 9px; transition: max-width .55s var(--ease), padding .55s var(--ease), opacity .3s; }
+.nav-rest {
+  display: flex; align-items: center; flex: none; box-sizing: border-box;
+  padding: 6px; margin: -6px; overflow: hidden;
+  max-width: var(--rest-w, 380px); visibility: visible;
+  transition: max-width .6s var(--ease), opacity .35s .1s, visibility 0s;
+}
+.nav-rest > * { flex: none; }
+.topnav.compact .nav-rest {
+  max-width: 0; opacity: 0; visibility: hidden; pointer-events: none;
+  transition: max-width .6s var(--ease), opacity .25s, visibility 0s .6s;
+}
+.topnav.compact .nav-pill { transform: scale(.94); gap: 0; padding: 7px 18px; cursor: pointer; }
+.topnav.compact .logo { margin-right: 0; }
+@media (max-width: 760px) {
+  .logo .text { max-width: 0; padding-left: 0; opacity: 0; }
+  .topnav.compact .logo .text { max-width: 240px; padding-left: 9px; opacity: 1; }
+}
+@media (max-width: 480px) {
+  .nav-pill { gap: 0; }
+  .logo { max-width: 0; opacity: 0; margin-right: 0; overflow: hidden; }
+  .topnav.compact .logo { max-width: 320px; opacity: 1; overflow: visible; }
+}
+
+@media (max-width: 760px) {
+  .foot { flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 14px; }
+}
+
+.dock-track, .dock-page { display: contents; }
+.dock-dots { display: none; }
+@media (max-width: 520px) {
+  .dock {
+    --ic: 44px; --dg: 8px; --dp: 7px;
+    display: block; padding: 0; gap: 0; border-radius: 28px; max-width: none;
+    width: calc(4 * var(--ic) + 3 * var(--dg) + 2 * var(--dp));
+    overflow: hidden; overflow: clip; touch-action: pan-y;
+    user-select: none; -webkit-user-select: none;
+    transition: width .55s cubic-bezier(.2, .8, .2, 1);
+  }
+  .dock-track { display: flex; width: max-content; transition: transform .55s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
+  .dock.dragging, .dock.dragging .dock-track { transition: none; }
+  .dock-page { display: flex; flex: none; gap: var(--dg); padding: var(--dp); }
+  .dock-page:first-child { width: calc(4 * var(--ic) + 3 * var(--dg) + 2 * var(--dp)); }
+  .dock-page:last-child  { width: calc(3 * var(--ic) + 2 * var(--dg) + 2 * var(--dp)); }
+  .dock a { width: var(--ic); height: var(--ic); flex: none; }
+  .dock a::after { display: none; }
+  .dock-dots { display: flex; justify-content: center; gap: 8px; margin-top: -4px; }
+  .dock-dots button {
+    width: 7px; height: 7px; padding: 0; border: 0; border-radius: 99px; cursor: pointer;
+    background: rgba(255, 255, 255, .4); transition: width .3s var(--ease), background .3s;
+  }
+  .dock-dots button.on { width: 20px; background: rgba(255, 255, 255, .92); }
+}
+
+html[data-wall="ios27"] .wall { background: linear-gradient(160deg, #d8c7ad, #b09b82 60%, #8a7f88); }
+html[data-wall="ios27"] .scrim { background: linear-gradient(180deg, rgba(30, 20, 12, .30), rgba(30, 20, 12, .38)); }
+html[data-wall="ios27"] body { background: #a89479; }
+html[data-wall="ios27"] .glass { --tint: rgba(78, 58, 42, .16); }
+html[data-wall="ios27"] .lite { --tint: rgba(88, 66, 48, .24); }
+html[data-wall="ios27"].mgl .nav-pill.glass {
+  background:
+    radial-gradient(80% 90% at 28% 0%, rgba(255, 244, 230, .30), transparent 72%),
+    linear-gradient(180deg, rgba(255, 235, 210, .16), rgba(120, 80, 50, .12)),
+    rgba(88, 66, 48, .30);
+}
+html[data-wall="ios27"].potato .glass, html[data-wall="ios27"].potato .btn.prime, html[data-wall="ios27"].potato .btn.prime:hover {
+  background:
+    radial-gradient(80% 55% at 28% 6%, rgba(255, 244, 230, .26), rgba(255, 244, 230, .04) 55%, transparent 74%),
+    linear-gradient(180deg, rgba(255, 235, 210, .14), rgba(255, 235, 210, .02) 42%, rgba(120, 80, 50, .10)),
+    rgba(88, 66, 48, .24);
+}
+html[data-wall="ios27"].potato .lite { background: linear-gradient(180deg, rgba(255, 255, 255, .20), rgba(255, 255, 255, .04) 50%, rgba(255, 255, 255, .08)), rgba(88, 66, 48, .26); }
