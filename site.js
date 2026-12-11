@@ -1,4 +1,21 @@
 (function () {
+  var KEY = 'tia-glass', root = document.documentElement, s = 50;
+  try { var v = localStorage.getItem(KEY); if (v !== null && v !== '' && isFinite(+v)) s = Math.max(0, Math.min(100, +v)); } catch (e) {}
+  var map = function (x) { return x <= 50 ? x / 50 : 1 + (x - 50) / 50 * .9; };
+  var api = window.TIA_GLASS = {
+    get s() { return s; },
+    get f() { return map(s); },
+    set: function (x, save) {
+      s = Math.max(0, Math.min(100, +x || 0));
+      root.style.setProperty('--gi', map(s).toFixed(3));
+      if (save) { try { if (s === 50) localStorage.removeItem(KEY); else localStorage.setItem(KEY, String(s)); } catch (e) {} }
+      document.dispatchEvent(new Event('tia-glass'));
+    }
+  };
+  root.style.setProperty('--gi', map(s).toFixed(3));
+})();
+
+(function () {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let raf = 0, target = null, px = 0, py = 0;
@@ -154,8 +171,8 @@
       '<button type="button" role="radio" data-wall="ios26" aria-checked="true">iOS 26</button>' +
       '<button type="button" role="radio" data-wall="ios27" aria-checked="false">iOS 27</button>' +
     '</div>' +
-    '<label class="sm-title" for="sm-glass">Liquid Glass Intensity</label>' +
-    '<input id="sm-glass" class="sm-range" type="range" min="0" max="100" value="50">';
+    '<label class="sm-title" for="sm-glass">Liquid Glass Intensity: <span id="sm-glass-val">50</span>%</label>' +
+    '<input id="sm-glass" class="sm-range" type="range" min="0" max="100" step="1" value="50">';
   document.body.appendChild(menu);
 
   const place = () => {
@@ -190,6 +207,14 @@
     document.dispatchEvent(new Event('tia-wall'));
   }));
   mark();
+
+  const gr = menu.querySelector('#sm-glass'), gv = menu.querySelector('#sm-glass-val');
+  if (gr && window.TIA_GLASS) {
+    const showG = () => { gr.value = window.TIA_GLASS.s; gv.textContent = Math.round(window.TIA_GLASS.s); };
+    showG();
+    gr.addEventListener('input', () => { window.TIA_GLASS.set(gr.value, true); gv.textContent = gr.value; });
+    gr.addEventListener('dblclick', () => { window.TIA_GLASS.set(50, true); showG(); });
+  }
 })();
 
 (function () {
@@ -394,7 +419,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D uWall; uniform vec2 uRes, uView, uPtr, uLight, uTilt; uniform float uDpr, uRadius, uScroll;
+uniform sampler2D uWall; uniform vec2 uRes, uView, uPtr, uLight, uTilt; uniform float uDpr, uRadius, uScroll, uI;
 uniform vec4 uRect, uM1, uM2; uniform vec3 uTint;
 float sdBox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 vec3 wall(vec2 p){ return texture2D(uWall, clamp((p - vec2(0., uScroll)) / uView, 0., 1.)).rgb; }
@@ -414,11 +439,11 @@ void main(){
   vec2 dir = -n;
   vec3 col = vec3(wall(p + dir * sh * (1. + uM1.w * 4.)).r, wall(p + dir * sh).g, wall(p + dir * sh * (1. - uM1.w * 4.)).b);
   float l = dot(col, vec3(.299, .587, .114));
-  col = mix(vec3(l), col, uM2.w) * 1.07;
+  col = mix(vec3(l), col, uM2.w) * (1. + .07 * uI);
   col = mix(col, uTint, uM2.x);
   float vy = q.y / hb.y * .5 + .5;
-  col += vec3(.70, .90, 1.) * .07 * (1. - vy);
-  col *= 1. - .07 * smoothstep(.3, 1., vy);
+  col += vec3(.70, .90, 1.) * .07 * uI * (1. - vy);
+  col *= 1. - .07 * uI * smoothstep(.3, 1., vy);
   vec2 L = uLight, tl = uTilt * uM2.z;
   vec2 sp = c + L * hb * .55 + tl * hb * .25, w = (p - sp) / (hb * vec2(.85, .55));
   col += vec3(.88, .97, 1.) * exp(-dot(w, w) * 1.6) * .24 * uM2.y;
@@ -429,12 +454,13 @@ void main(){
   float ld = dot(n, L), edge = pow(t, 2.2);
   float lit = pow(max(ld, 0.), 2.), back = pow(max(-ld, 0.), 3.);
   col += vec3(.90, .98, 1.) * edge * (.06 + .40 * lit) * uM2.y;
-  col += vec3(.40, .75, 1.) * edge * back * .30;
-  col *= 1. - edge * .13 * max(n.y, 0.);
+  col += vec3(.40, .75, 1.) * edge * back * .30 * uI;
+  col *= 1. - edge * .13 * uI * max(n.y, 0.);
   col += vec3(1.) * (1. - smoothstep(0., 1.3, abs(depth - 2.6))) * (.10 + .45 * lit) * uM2.y;
   float dp = length(p - uPtr), cur = exp(-dp * dp / (2. * 120. * 120.));
   col += vec3(.92, .99, 1.) * cur * (.14 + edge * .5) * uM2.y;
   col = clamp(col, 0., 1.);
+  a *= clamp(uI * 3., 0., 1.);
   gl_FragColor = vec4(col * a, a);
 }`;
 
@@ -463,7 +489,7 @@ void main(){
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, 'a');
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const U = {}; ['uWall', 'uRes', 'uView', 'uPtr', 'uLight', 'uTilt', 'uDpr', 'uRadius', 'uScroll', 'uRect', 'uM1', 'uM2', 'uTint']
+    const U = {}; ['uWall', 'uRes', 'uView', 'uPtr', 'uLight', 'uTilt', 'uDpr', 'uRadius', 'uScroll', 'uI', 'uRect', 'uM1', 'uM2', 'uTint']
       .forEach(n => U[n] = gl.getUniformLocation(prog, n));
     const tex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -534,7 +560,12 @@ void main(){
 
     function draw() {
       const sy = docMode ? (window.scrollY || 0) : 0, M = docMode ? 500 : 0;
-      const vis = [], key = [ptr.x | 0, ptr.y | 0, (tilt.x * 200) | 0, (tilt.y * 200) | 0, sy | 0];
+      const gf = window.TIA_GLASS ? window.TIA_GLASS.f : 1;
+      const fStr = gf <= 1 ? gf : 1 + (gf - 1) * 1.4;
+      const fSpec = gf <= 1 ? gf : 1 + (gf - 1) * .8;
+      const fBez = .6 + .4 * gf;
+      const fTint = gf <= 1 ? .15 + .85 * gf : 1 - .2 * (gf - 1);
+      const vis = [], key = [ptr.x | 0, ptr.y | 0, (tilt.x * 200) | 0, (tilt.y * 200) | 0, sy | 0, (gf * 1000) | 0];
       for (const it of list) {
         const rc = it.el.getBoundingClientRect();
         if (rc.width < 2 || rc.bottom < -M || rc.top > H + M || rc.right < 0 || rc.left > W) continue;
@@ -544,14 +575,14 @@ void main(){
       if (k === lastKey && !dirty) return;
       lastKey = k; dirty = false;
       gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
-      gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform2f(U.uView, W, H); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uScroll, sy);
+      gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform2f(U.uView, W, H); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uScroll, sy); gl.uniform1f(U.uI, Math.min(gf, 1.6));
       gl.uniform2f(U.uPtr, ptr.x, ptr.y); gl.uniform2f(U.uTilt, tilt.x, tilt.y);
       for (const [it, rc] of vis) {
         const m = it.m, sc = it.el.offsetWidth ? rc.width / it.el.offsetWidth : 1;
         gl.uniform4f(U.uRect, rc.left, rc.top + sy, rc.width, rc.height);
         gl.uniform1f(U.uRadius, it.r * sc);
-        gl.uniform4f(U.uM1, m.bezel * sc, m.str * sc, m.curve, m.disp);
-        gl.uniform4f(U.uM2, m.tint, m.spec, m.tilt, m.sat);
+        gl.uniform4f(U.uM1, m.bezel * sc * fBez, m.str * sc * fStr, m.curve, m.disp * gf);
+        gl.uniform4f(U.uM2, m.tint * fTint, m.spec * fSpec, m.tilt, 1 + (m.sat - 1) * gf);
         const tc = TINTS[wallStyle()]; gl.uniform3f(U.uTint, tc[0] / 255, tc[1] / 255, tc[2] / 255);
         let lx = LX * W - (rc.left + rc.width / 2), ly = LY * H - (rc.top + rc.height / 2);
         const ll = Math.hypot(lx, ly) || 1; gl.uniform2f(U.uLight, lx / ll, ly / ll);
@@ -579,6 +610,8 @@ void main(){
       lastRW = innerWidth; clearTimeout(rt); rt = setTimeout(resize, 120);
     };
     const onWall = () => { paintWall(); dirty = true; };
+    const onGlass = () => { dirty = true; };
+    document.addEventListener('tia-glass', onGlass);
     document.addEventListener('tia-wall', onWall);
     cv.addEventListener('webglcontextlost', onLost);
     addEventListener('pointermove', onMove, { passive: true });
@@ -601,7 +634,7 @@ void main(){
       alive = false; cancelAnimationFrame(fr);
       clearTimeout(rt); clearTimeout(mt); clearTimeout(ht);
       removeEventListener('pointermove', onMove); root.removeEventListener('pointerleave', onLeave);
-      removeEventListener('resize', onResize); document.removeEventListener('tia-wall', onWall);
+      removeEventListener('resize', onResize); document.removeEventListener('tia-wall', onWall); document.removeEventListener('tia-glass', onGlass);
       mo.disconnect(); if (ro) ro.disconnect();
       cv.remove(); root.classList.remove('gl', 'mgl');
       const ext = gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext();
