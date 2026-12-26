@@ -14,13 +14,14 @@
   const onScroll = () => root.classList.toggle('scrolled', scrollY > 4);
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-  let glass = 50;
+  const GLASS_DEF = 60;
+  let glass = GLASS_DEF;
   try { const v = localStorage.getItem('tia-glass'); if (v !== null && v !== '' && isFinite(+v)) glass = Math.max(0, Math.min(100, +v)); } catch (e) {}
   const gf = () => glass <= 50 ? glass / 50 : 1 + (glass - 50) / 50 * .9;
   const setGlass = (x, save) => {
     glass = Math.max(0, Math.min(100, +x || 0));
     root.style.setProperty('--gi', gf().toFixed(3));
-    if (save) store('tia-glass', glass === 50 ? null : glass);
+    if (save) store('tia-glass', glass === GLASS_DEF ? null : glass);
     fire('tia-glass');
   };
   root.style.setProperty('--gi', gf().toFixed(3));
@@ -64,6 +65,7 @@
     addEventListener('scroll', onScroll, { passive: true });
     nav.addEventListener('click', e => { if (compact && closest(e, '.nav-pill')) { set(false); dir = 0; anchor = lastY; } });
     measure(); onFonts(measure); onWidth(measure); onScroll();
+    doc.addEventListener('tia-font', measure);
   }
 
   const note = $('#note');
@@ -91,6 +93,7 @@
       };
     };
     fit(); onFonts(fit); onWidth(fit);
+    doc.addEventListener('tia-font', fit);
     doc.fonts && doc.fonts.addEventListener && doc.fonts.addEventListener('loadingdone', fit);
     setInterval(() => { if (!doc.hidden) swap(); }, 5000);
   }
@@ -121,10 +124,11 @@
     menu.innerHTML =
       '<button class="lite-toggle" type="button" role="switch" aria-checked="false"><span class="lever"><i></i></span><span>Potato mode</span></button>' +
       '<span class="sm-title" id="sm-ds-label">Design:</span><div class="sm-seg" role="radiogroup" aria-labelledby="sm-ds-label"><button type="button" role="radio" data-ds="glass">Liquid Glass</button><button type="button" role="radio" data-ds="md3">Material 3</button></div>' +
+      '<span class="sm-title" id="sm-font-label">Font:</span><div class="sm-seg" role="radiogroup" aria-labelledby="sm-font-label"><button type="button" role="radio" data-fnt="andy">Kalam Bold</button><button type="button" role="radio" data-fnt="roboto">Roboto</button><button type="button" role="radio" data-fnt="segoe">Selawik</button></div>' +
       '<span class="sm-title" id="sm-wall-label">Wallpaper Style:</span>' +
       '<div class="sm-seg" role="radiogroup" aria-labelledby="sm-wall-label"><button type="button" role="radio" data-wall="ios26" aria-checked="true">iOS 26</button><button type="button" role="radio" data-wall="ios27" aria-checked="false">iOS 27</button></div>' +
-      '<label class="sm-title" for="sm-glass">Liquid Glass Intensity: <span id="sm-glass-val">50</span>%</label>' +
-      '<input id="sm-glass" class="sm-range" type="range" min="0" max="100" step="1" value="50">';
+      '<label class="sm-title" for="sm-glass">Liquid Glass Intensity: <span id="sm-glass-val">60</span>%</label>' +
+      '<input id="sm-glass" class="sm-range" type="range" min="0" max="100" step="1" value="60">';
     doc.body.appendChild(menu);
     const place = () => {
       const r = btn.getBoundingClientRect(), w = menu.offsetWidth;
@@ -156,12 +160,11 @@
     const gr = menu.querySelector('#sm-glass'), gv = menu.querySelector('#sm-glass-val');
     const showG = () => { gr.value = glass; gv.textContent = Math.round(glass); };
     gr.addEventListener('input', () => { setGlass(gr.value, true); gv.textContent = gr.value; });
-    gr.addEventListener('dblclick', () => { setGlass(50, true); showG(); });
+    gr.addEventListener('dblclick', () => { setGlass(GLASS_DEF, true); showG(); });
     const ds = menu.querySelectorAll('[data-ds]'), theme = $('meta[name="theme-color"]');
     const markDs = () => {
       ds.forEach(b => b.setAttribute('aria-checked', (b.dataset.ds === 'md3') === md3()));
       if (theme) theme.content = md3() ? getComputedStyle(root).getPropertyValue('--bg').trim() : '#8fbccb';
-      if (md3() && !$('#md3-font')) doc.head.appendChild(Object.assign(doc.createElement('link'), { id: 'md3-font', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap' }));
     };
     ds.forEach(b => b.addEventListener('click', () => {
       const on = b.dataset.ds === 'md3';
@@ -178,7 +181,18 @@
       el.appendChild(s);
       s.animate([{ scale: 0, opacity: .18 }, { scale: 1, opacity: 0 }], 500).onfinish = () => s.remove();
     });
-    markSw(); markWall(); markDs(); showG();
+    const fonts = menu.querySelectorAll('[data-fnt]');
+    const fontName = () => root.getAttribute('data-font') || 'andy';
+    const markFont = () => {
+      fonts.forEach(b => b.setAttribute('aria-checked', b.dataset.fnt === fontName()));
+    };
+    fonts.forEach(b => b.addEventListener('click', () => {
+      const v = b.dataset.fnt;
+      if (v === 'andy') root.removeAttribute('data-font'); else root.setAttribute('data-font', v);
+      store('tia-font', v === 'andy' ? null : v);
+      markFont(); fire('tia-font'); place();
+    }));
+    markSw(); markWall(); markDs(); markFont(); showG();
   }
 
   const CV = {
@@ -264,48 +278,19 @@
     paintSilk();
   }
 
-  const TINTS = { ios26: [34, 78, 122], ios27: [78, 58, 42] };
-  const LX = .16, LY = -.30, lastA = new WeakMap();
-  const light = () => {
-    const W = innerWidth, H = innerHeight, els = $$('.glass, .lite'), rects = els.map(el => el.getBoundingClientRect());
-    els.forEach((el, i) => {
-      const r = rects[i];
-      if (r.bottom < -60 || r.top > H + 60) return;
-      let a = Math.atan2(LX * W - (r.left + r.width / 2), -(LY * H - (r.top + r.height / 2))) * 180 / Math.PI;
-      if (a < 0) a += 360;
-      const p = lastA.get(el);
-      if (p !== undefined && Math.abs(p - a) < 2) return;
-      lastA.set(el, a);
-      const rad = a * Math.PI / 180;
-      el.style.setProperty('--la', a.toFixed(0) + 'deg');
-      el.style.setProperty('--sx', (50 + Math.sin(rad) * 36).toFixed(0) + '%');
-      el.style.setProperty('--sy', (50 - Math.cos(rad) * 36).toFixed(0) + '%');
-    });
-  };
-  let q = 0, qt = 0;
-  const schedule = () => {
-    if (lite()) return;
-    if (coarse) { clearTimeout(qt); qt = setTimeout(light, 120); return; }
-    q = q || requestAnimationFrame(() => { q = 0; light(); });
-  };
-  addEventListener('scroll', schedule, { passive: true });
-  addEventListener('resize', schedule);
-  new MutationObserver(schedule).observe(doc.body, { childList: true, subtree: true });
-  onFonts(schedule); schedule();
-
   const MAT = [
-    ['.nav-pill',    { bezel: 12, str: 9,  curve: 1.7, disp: .05, tint: .16, spec: 1.00, tilt: 1.0, sat: 1.35 }],
-    ['.btn',         { bezel: 16, str: 14, curve: 2.0, disp: .06, tint: .16, spec: 1.10, tilt: .8,  sat: 1.40 }],
-    ['.widget',      { bezel: 30, str: 24, curve: 2.6, disp: .05, tint: .20, spec: .85,  tilt: .6,  sat: 1.45 }],
-    ['.card',        { bezel: 28, str: 22, curve: 2.6, disp: .05, tint: .20, spec: .80,  tilt: .6,  sat: 1.45 }],
-    ['.panel',       { bezel: 34, str: 16, curve: 3.0, disp: .04, tint: .20, spec: .50,  tilt: .3,  sat: 1.40 }],
-    ['.creator',     { bezel: 24, str: 14, curve: 2.6, disp: .04, tint: .20, spec: .55,  tilt: .3,  sat: 1.40 }],
-    ['.search-wrap', { bezel: 12, str: 8,  curve: 1.8, disp: .05, tint: .18, spec: .90,  tilt: .9,  sat: 1.35 }],
-    ['.segmented',   { bezel: 12, str: 8,  curve: 1.8, disp: .05, tint: .18, spec: .90,  tilt: .9,  sat: 1.35 }],
-    ['.dock',        { bezel: 14, str: 10, curve: 2.0, disp: .05, tint: .18, spec: .90,  tilt: .8,  sat: 1.35 }],
-    ['.note',        { bezel: 12, str: 8,  curve: 1.8, disp: .04, tint: .18, spec: .80,  tilt: .6,  sat: 1.35 }]
+    ['.nav-pill',    { bezel: 12, str: 9,  curve: 1.7, disp: .020, sat: 1.35 }],
+    ['.btn',         { bezel: 16, str: 14, curve: 2.0, disp: .024,  sat: 1.40 }],
+    ['.widget',      { bezel: 30, str: 24, curve: 2.6, disp: .020,  sat: 1.45 }],
+    ['.card',        { bezel: 28, str: 22, curve: 2.6, disp: .020,  sat: 1.45 }],
+    ['.panel',       { bezel: 34, str: 16, curve: 3.0, disp: .016,  sat: 1.40 }],
+    ['.creator',     { bezel: 24, str: 14, curve: 2.6, disp: .016,  sat: 1.40 }],
+    ['.search-wrap', { bezel: 12, str: 8,  curve: 1.8, disp: .020,  sat: 1.35 }],
+    ['.segmented',   { bezel: 12, str: 8,  curve: 1.8, disp: .020,  sat: 1.35 }],
+    ['.dock',        { bezel: 14, str: 10, curve: 2.0, disp: .020,  sat: 1.35 }],
+    ['.note',        { bezel: 12, str: 8,  curve: 1.8, disp: .016,  sat: 1.35 }]
   ];
-  const DEF = { bezel: 20, str: 14, curve: 2.2, disp: .05, tint: .18, spec: .8, tilt: .6, sat: 1.40 };
+  const DEF = { bezel: 20, str: 14, curve: 2.2, disp: .020, sat: 1.40 };
   const BLOBS = [
     ['b3', .62, .62, [[0, '#e2f1f5'], [.55, '#a9d0dc'], [1, '#7fb4c6']]],
     ['b2', .76, .16, [[0, '#c9f8ea'], [.32, '#72ddc5'], [.68, '#31b3a4'], [1, '#1b8892']]],
@@ -318,8 +303,8 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D uWall; uniform vec2 uRes, uView, uPtr, uLight, uTilt; uniform float uDpr, uRadius, uScroll, uI;
-uniform vec4 uRect, uM1, uM2; uniform vec3 uTint;
+uniform sampler2D uWall; uniform vec2 uRes, uView, uPtr; uniform float uDpr, uRadius, uScroll, uBlur, uMag, uPress;
+uniform vec4 uRect, uM1; uniform vec2 uM2;
 float sdBox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 vec3 wall(vec2 p){ return texture2D(uWall, clamp((p - vec2(0., uScroll)) / uView, 0., 1.)).rgb; }
 void main(){
@@ -334,32 +319,35 @@ void main(){
   float t = clamp(1. - depth / bezel, 0., 1.);
   vec2 e = abs(q) - hb + r, s = vec2(q.x < 0. ? -1. : 1., q.y < 0. ? -1. : 1.);
   vec2 n = (e.x > 0. && e.y > 0.) ? normalize(e) * s : (e.x > e.y ? vec2(s.x, 0.) : vec2(0., s.y));
-  float sh = uM1.y * pow(t, uM1.z);
-  vec2 dir = -n;
-  vec3 col = vec3(wall(p + dir * sh * (1. + uM1.w * 4.)).r, wall(p + dir * sh).g, wall(p + dir * sh * (1. - uM1.w * 4.)).b);
+  float dp = length(p - uPtr), cur = exp(-dp * dp / (2. * 110. * 110.));
+  float bend = mix(pow(t, uM1.z + 1.), 1. - sqrt(max(1. - t * t, 0.)), .75);
+  float sh = uM1.y * bend * (1. + .15 * cur);
+  vec2 lens = -(q / hb) * min(min(hb.x, hb.y), 80.) * .15 * uMag;
+  vec2 dr = lens - n * sh * (1. + uM1.w * 4.), dg = lens - n * sh, db = lens - n * sh * (1. - uM1.w * 4.);
+  float br = uBlur * (1. - .7 * t * t) * (1. - .25 * uPress);
+  vec3 col = vec3(0.);
+  for (int i = 0; i < 24; i++) {
+    float fi = float(i), an = fi * 2.39996;
+    vec2 o = p + vec2(cos(an), sin(an)) * br * sqrt((fi + .5) / 24.);
+    col += vec3(wall(o + dr).r, wall(o + dg).g, wall(o + db).b);
+  }
+  col /= 24.;
   float l = dot(col, vec3(.299, .587, .114));
-  col = mix(vec3(l), col, uM2.w) * (1. + .07 * uI);
-  col = mix(col, uTint, uM2.x);
-  float vy = q.y / hb.y * .5 + .5;
-  col += vec3(.70, .90, 1.) * .07 * uI * (1. - vy);
-  col *= 1. - .07 * uI * smoothstep(.3, 1., vy);
-  vec2 L = uLight, tl = uTilt * uM2.z;
-  vec2 sp = c + L * hb * .55 + tl * hb * .25, w = (p - sp) / (hb * vec2(.85, .55));
-  col += vec3(.88, .97, 1.) * exp(-dot(w, w) * 1.6) * .24 * uM2.y;
-  vec2 g = (p - (sp + hb * vec2(.30, .16))) / (hb * vec2(.18, .12));
-  col += vec3(1.) * exp(-dot(g, g)) * .16 * uM2.y;
-  float u = dot(q, normalize(vec2(1., -.6))) / length(hb) - .30 + tl.x * .45 + tl.y * .15;
-  col += vec3(.80, .95, 1.) * (1. - smoothstep(0., .22, abs(u))) * .05 * uM2.y;
-  float ld = dot(n, L), edge = pow(t, 2.2);
-  float lit = pow(max(ld, 0.), 2.), back = pow(max(-ld, 0.), 3.);
-  col += vec3(.90, .98, 1.) * edge * (.06 + .40 * lit) * uM2.y;
-  col += vec3(.40, .75, 1.) * edge * back * .30 * uI;
-  col *= 1. - edge * .13 * uI * max(n.y, 0.);
-  col += vec3(1.) * (1. - smoothstep(0., 1.3, abs(depth - 2.6))) * (.10 + .45 * lit) * uM2.y;
-  float dp = length(p - uPtr), cur = exp(-dp * dp / (2. * 120. * 120.));
-  col += vec3(.92, .99, 1.) * cur * (.14 + edge * .5) * uM2.y;
+  col = mix(vec3(l), col, uM2.y);
+  vec2 mid = uRect.xy + uRect.zw * .5, arm = uRect.zw * .3;
+  vec3 under = (wall(mid) + wall(mid + arm) + wall(mid - arm) + wall(mid + vec2(arm.x, -arm.y)) + wall(mid + vec2(-arm.x, arm.y))) / 5.;
+  float amb = dot(under, vec3(.299, .587, .114));
+  col *= 1. - .14 * smoothstep(.50, .80, amb);
+  col = mix(col, vec3(1.), .07 * (1. - smoothstep(.20, .55, amb)));
+  col = mix(col, vec3(1.), uPress * (.04 + .12 * t));
+  col *= 1. + .12 * t * t * dot(n, vec2(-.45, -.89));
+  col *= 1. - .07 * smoothstep(1.2, 2.5, depth) * (1. - smoothstep(3., 9., depth));
+  vec3 base = wall(p + dg);
+  vec3 edge = mix(vec3(dot(base, vec3(.299, .587, .114))), base, 1.2) * 1.1 + .08;
+  float rim = 1. - smoothstep(.4, 1.3, abs(depth - .8));
+  float lit = dot(n, vec2(-.45, -.89));
+  col = mix(col, clamp(edge, 0., 1.), rim * clamp(.28 + .34 * max(lit, 0.) + .10 * max(-lit, 0.) + .20 * cur + .20 * uPress, 0., 1.));
   col = clamp(col, 0., 1.);
-  a *= clamp(uI * 3., 0., 1.);
   gl_FragColor = vec4(col * a, a);
 }`;
 
@@ -385,7 +373,7 @@ void main(){
     const loc = gl.getAttribLocation(prog, 'a');
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = {};
-    ['uWall', 'uRes', 'uView', 'uPtr', 'uLight', 'uTilt', 'uDpr', 'uRadius', 'uScroll', 'uI', 'uRect', 'uM1', 'uM2', 'uTint'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    ['uWall', 'uRes', 'uView', 'uPtr', 'uDpr', 'uRadius', 'uScroll', 'uBlur', 'uMag', 'uPress', 'uRect', 'uM1', 'uM2'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
     const tex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
     [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([p, v]) => gl.texParameteri(gl.TEXTURE_2D, p, v));
@@ -395,8 +383,8 @@ void main(){
     wall.after(cv);
     root.classList.add('mgl');
 
-    let alive = true, fr = 0, W = 0, H = 0, CH = 0, dpr = 1, list = [], dirty = true, shown = false, lastKey = '';
-    const ptr = { x: -1e4, y: -1e4 }, tilt = { x: 0, y: 0 };
+    let alive = true, fr = 0, hold = 0, W = 0, H = 0, CH = 0, dpr = 1, list = [], dirty = true, shown = false, lastKey = '';
+    const ptr = { x: -1e4, y: -1e4 };
     const bodyH = () => Math.ceil(doc.body.getBoundingClientRect().height);
 
     function paintWall() {
@@ -430,7 +418,7 @@ void main(){
         el, r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0,
         m: Object.assign({}, DEF, (MAT.find(([s]) => el.matches(s)) || [0, {}])[1])
       }));
-      dirty = true;
+      dirty = true; wake();
     };
     const resize = () => {
       if (!alive) return;
@@ -444,55 +432,59 @@ void main(){
     };
 
     function draw() {
-      const sy = scrollY || 0, M = 500, f = glass <= 50 ? glass / 50 : 1 + (glass - 50) / 50 * .9;
-      const fStr = f <= 1 ? f : 1 + (f - 1) * 1.4, fSpec = f <= 1 ? f : 1 + (f - 1) * .8, fBez = .6 + .4 * f, fTint = f <= 1 ? .15 + .85 * f : 1 - .2 * (f - 1);
-      const vis = [], key = [ptr.x | 0, ptr.y | 0, (tilt.x * 200) | 0, (tilt.y * 200) | 0, sy | 0, (f * 1000) | 0];
+      const sy = scrollY || 0, M = 500, k0 = glass / 50;
+      const vis = [], key = [ptr.x | 0, ptr.y | 0, sy | 0, glass];
       for (const it of list) {
         const rc = it.el.getBoundingClientRect();
         if (rc.width < 2 || rc.bottom < -M || rc.top > H + M || rc.right < 0 || rc.left > W) continue;
-        vis.push([it, rc]); key.push(rc.left.toFixed(1), rc.top.toFixed(1), rc.width.toFixed(1), rc.height.toFixed(1));
+        it.press = it.el.matches('.btn:active, .dock:active') ? 1 : 0;
+        vis.push([it, rc]); key.push(it.press, rc.left.toFixed(1), rc.top.toFixed(1), rc.width.toFixed(1), rc.height.toFixed(1));
       }
       const k = key.join(',');
-      if (k === lastKey && !dirty) return;
+      if (k === lastKey && !dirty) return false;
       lastKey = k; dirty = false;
       gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
-      gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform2f(U.uView, W, H); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uScroll, sy); gl.uniform1f(U.uI, Math.min(f, 1.6));
-      gl.uniform2f(U.uPtr, ptr.x, ptr.y); gl.uniform2f(U.uTilt, tilt.x, tilt.y);
-      const tc = TINTS[wallStyle()];
-      gl.uniform3f(U.uTint, tc[0] / 255, tc[1] / 255, tc[2] / 255);
+      gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform2f(U.uView, W, H); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uScroll, sy); gl.uniform1f(U.uBlur, 24 - .2 * glass);
+      gl.uniform2f(U.uPtr, ptr.x, ptr.y);
+      gl.uniform1f(U.uMag, k0);
       for (const [it, rc] of vis) {
         const m = it.m, sc = it.el.offsetWidth ? rc.width / it.el.offsetWidth : 1;
         gl.uniform4f(U.uRect, rc.left, rc.top + sy, rc.width, rc.height);
         gl.uniform1f(U.uRadius, it.r * sc);
-        gl.uniform4f(U.uM1, m.bezel * sc * fBez, m.str * sc * fStr, m.curve, m.disp * f);
-        gl.uniform4f(U.uM2, m.tint * fTint, m.spec * fSpec, m.tilt, 1 + (m.sat - 1) * f);
-        const lx = LX * W - (rc.left + rc.width / 2), ly = LY * H - (rc.top + rc.height / 2), ll = Math.hypot(lx, ly) || 1;
-        gl.uniform2f(U.uLight, lx / ll, ly / ll);
+        gl.uniform1f(U.uPress, it.press);
+        gl.uniform4f(U.uM1, m.bezel * sc * (.7 + .3 * k0), m.str * sc * k0 * 1.35, m.curve, m.disp * Math.min(k0, 1));
+        gl.uniform2f(U.uM2, 0, 1 + (m.sat - 1) * .6);
         const x0 = Math.max(0, Math.floor((rc.left - 2) * dpr)), x1 = Math.min(cv.width, Math.ceil((rc.right + 2) * dpr));
         const y0 = Math.max(0, Math.floor((CH - rc.bottom - sy - 2) * dpr)), y1 = Math.min(cv.height, Math.ceil((CH - rc.top - sy + 2) * dpr));
         gl.scissor(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0));
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
       if (!shown) { shown = true; root.classList.add('gl'); }
+      return true;
     }
 
-    const frame = () => {
+    const frame = t => {
+      fr = 0;
       if (!alive) return;
-      const tx = ptr.x > -1e3 ? (ptr.x / W - .5) * 2 : 0, ty = ptr.y > -1e3 ? (ptr.y / H - .5) * 2 : 0;
-      tilt.x += (tx - tilt.x) * .12; tilt.y += (ty - tilt.y) * .12;
-      draw(); fr = requestAnimationFrame(frame);
+      if (draw()) hold = t + 300;
+      if (t < hold) fr = requestAnimationFrame(frame);
     };
+    const wake = () => {
+      hold = performance.now() + 300;
+      if (alive && !fr) fr = requestAnimationFrame(frame);
+    };
+    const WAKE = ['scroll', 'pointerover', 'pointerout', 'pointerdown', 'pointerup', 'pointercancel', 'focusin', 'focusout', 'input', 'transitionrun', 'transitionstart', 'transitionend', 'transitioncancel', 'animationstart', 'animationend'];
     const cleanup = () => { alive = false; root.classList.remove('gl', 'mgl'); cv.remove(); };
     const onLost = e => { e.preventDefault(); cleanup(); };
-    const onMove = e => { if (e.pointerType !== 'touch') { ptr.x = e.clientX; ptr.y = e.clientY; } };
-    const onLeave = () => { ptr.x = ptr.y = -1e4; };
+    const onMove = e => { if (e.pointerType !== 'touch') { ptr.x = e.clientX; ptr.y = e.clientY; } wake(); };
+    const onLeave = () => { ptr.x = ptr.y = -1e4; wake(); };
     let rzT = 0, moT = 0, hT = 0, lastRW = innerWidth;
     const onResize = () => {
       if (coarse && innerWidth === lastRW) return;
       lastRW = innerWidth; clearTimeout(rzT); rzT = setTimeout(resize, 120);
     };
-    const onWall = () => { paintWall(); dirty = true; };
-    const onGlass = () => { dirty = true; };
+    const onWall = () => { paintWall(); dirty = true; wake(); };
+    const onGlass = () => { dirty = true; wake(); };
     doc.addEventListener('tia-glass', onGlass);
     doc.addEventListener('tia-wall', onWall);
     cv.addEventListener('webglcontextlost', onLost);
@@ -507,10 +499,11 @@ void main(){
     });
     if (ro) ro.observe(doc.body);
     onFonts(resize);
-    resize(); fr = requestAnimationFrame(frame);
+    WAKE.forEach(n => doc.addEventListener(n, wake, { capture: true, passive: true }));
+    resize();
 
     return () => {
-      cancelAnimationFrame(fr); clearTimeout(rzT); clearTimeout(moT); clearTimeout(hT);
+      cancelAnimationFrame(fr); WAKE.forEach(n => doc.removeEventListener(n, wake, { capture: true })); clearTimeout(rzT); clearTimeout(moT); clearTimeout(hT);
       removeEventListener('pointermove', onMove); root.removeEventListener('pointerleave', onLeave);
       removeEventListener('resize', onResize); doc.removeEventListener('tia-wall', onWall); doc.removeEventListener('tia-glass', onGlass);
       mo.disconnect(); if (ro) ro.disconnect();
@@ -523,7 +516,6 @@ void main(){
   const sync = () => {
     if (lite() || noGL || md3()) { if (stopGL) { stopGL(); stopGL = null; } return; }
     if (!stopGL && wall) stopGL = startGL() || null;
-    schedule();
   };
   doc.addEventListener('tia-mode', sync);
   sync();
