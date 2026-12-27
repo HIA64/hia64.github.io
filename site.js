@@ -65,7 +65,6 @@
     addEventListener('scroll', onScroll, { passive: true });
     nav.addEventListener('click', e => { if (compact && closest(e, '.nav-pill')) { set(false); dir = 0; anchor = lastY; } });
     measure(); onFonts(measure); onWidth(measure); onScroll();
-    doc.addEventListener('tia-font', measure);
   }
 
   const note = $('#note');
@@ -93,7 +92,6 @@
       };
     };
     fit(); onFonts(fit); onWidth(fit);
-    doc.addEventListener('tia-font', fit);
     doc.fonts && doc.fonts.addEventListener && doc.fonts.addEventListener('loadingdone', fit);
     setInterval(() => { if (!doc.hidden) swap(); }, 5000);
   }
@@ -124,7 +122,9 @@
     menu.innerHTML =
       '<button class="lite-toggle" type="button" role="switch" aria-checked="false"><span class="lever"><i></i></span><span>Potato mode</span></button>' +
       '<span class="sm-title" id="sm-ds-label">Design:</span><div class="sm-seg" role="radiogroup" aria-labelledby="sm-ds-label"><button type="button" role="radio" data-ds="glass">Liquid Glass</button><button type="button" role="radio" data-ds="md3">Material 3</button></div>' +
-      '<span class="sm-title" id="sm-font-label">Font:</span><div class="sm-seg" role="radiogroup" aria-labelledby="sm-font-label"><button type="button" role="radio" data-fnt="andy">Kalam Bold</button><button type="button" role="radio" data-fnt="roboto">Roboto</button><button type="button" role="radio" data-fnt="segoe">Selawik</button></div>' +
+      '<div class="sm-pal-wrap"><span class="sm-title" id="sm-pal-label">Color:</span><div class="sm-pal" role="radiogroup" aria-labelledby="sm-pal-label">' +
+      ['teal', 'yellow', 'blue', 'green', 'purple', 'pink'].map(c => `<button type="button" role="radio" data-ac="${c}" aria-label="${c[0].toUpperCase() + c.slice(1)}" title="${c[0].toUpperCase() + c.slice(1)}"></button>`).join('') +
+      '</div></div>' +
       '<span class="sm-title" id="sm-wall-label">Wallpaper Style:</span>' +
       '<div class="sm-seg" role="radiogroup" aria-labelledby="sm-wall-label"><button type="button" role="radio" data-wall="ios26" aria-checked="true">iOS 26</button><button type="button" role="radio" data-wall="ios27" aria-checked="false">iOS 27</button></div>' +
       '<label class="sm-title" for="sm-glass">Liquid Glass Intensity: <span id="sm-glass-val">60</span>%</label>' +
@@ -164,7 +164,7 @@
     const ds = menu.querySelectorAll('[data-ds]'), theme = $('meta[name="theme-color"]');
     const markDs = () => {
       ds.forEach(b => b.setAttribute('aria-checked', (b.dataset.ds === 'md3') === md3()));
-      if (theme) theme.content = md3() ? getComputedStyle(root).getPropertyValue('--bg').trim() : '#8fbccb';
+      if (theme) theme.content = md3() ? getComputedStyle(root).getPropertyValue('--bg').trim() : '#5cacfc';
     };
     ds.forEach(b => b.addEventListener('click', () => {
       const on = b.dataset.ds === 'md3';
@@ -181,18 +181,15 @@
       el.appendChild(s);
       s.animate([{ scale: 0, opacity: .18 }, { scale: 1, opacity: 0 }], 500).onfinish = () => s.remove();
     });
-    const fonts = menu.querySelectorAll('[data-fnt]');
-    const fontName = () => root.getAttribute('data-font') || 'andy';
-    const markFont = () => {
-      fonts.forEach(b => b.setAttribute('aria-checked', b.dataset.fnt === fontName()));
-    };
-    fonts.forEach(b => b.addEventListener('click', () => {
-      const v = b.dataset.fnt;
-      if (v === 'andy') root.removeAttribute('data-font'); else root.setAttribute('data-font', v);
-      store('tia-font', v === 'andy' ? null : v);
-      markFont(); fire('tia-font'); place();
+    const acs = menu.querySelectorAll('[data-ac]');
+    const markAc = () => acs.forEach(b => b.setAttribute('aria-checked', b.dataset.ac === (root.getAttribute('data-accent') || 'teal')));
+    acs.forEach(b => b.addEventListener('click', () => {
+      const v = b.dataset.ac;
+      if (v === 'teal') root.removeAttribute('data-accent'); else root.setAttribute('data-accent', v);
+      store('tia-accent', v === 'teal' ? null : v);
+      markAc();
     }));
-    markSw(); markWall(); markDs(); markFont(); showG();
+    markSw(); markWall(); markDs(); markAc(); showG();
   }
 
   const CV = {
@@ -257,10 +254,74 @@
       ['rgba(34,22,12,.55)', 50, 16, 10], [[64, 90, 'rgba(244,236,220,.55)'], [24, 34, 'rgba(250,244,232,.5)']], 1);
   }
 
+  function waves(g, W, H) {
+    const k = g.getTransform().a, T = g.getTransform(), S = Math.max(.6, Math.min(W / 1440, H / 810, 1.4));
+    const fw = Math.min(1, Math.max(.58, W / H / 1.4)), X = W / fw, OX = -(1 - fw) / 2 * X;
+    const stops = (r, st) => { st.forEach(([o, c]) => r.addColorStop(o, c)); return r; };
+    const lin = (x0, y0, x1, y1, st) => stops(g.createLinearGradient(x0, y0, x1, y1), st);
+    const glow = (x, y, rx, ry, rgb, a) => {
+      g.save(); g.translate(x, y); g.scale(rx, ry);
+      g.fillStyle = stops(g.createRadialGradient(0, 0, 0, 0, 0, 1), [[0, `rgba(${rgb},${a})`], [.5, `rgba(${rgb},${a * .55})`], [1, `rgba(${rgb},0)`]]);
+      g.fillRect(-1, -1, 2, 2); g.restore();
+    };
+    const path = d => {
+      g.beginPath(); g.moveTo(d[0], d[1]);
+      for (let i = 2; i < d.length; i += 6) g.bezierCurveTo(...d.slice(i, i + 6));
+    };
+    const sheet = (edge, close, fill, lights, shade) => {
+      g.save(); path(edge); close.forEach(([x, y]) => g.lineTo(x, y)); g.closePath();
+      g.shadowColor = `rgba(0,45,150,${shade})`; g.shadowBlur = 34 * S * k; g.shadowOffsetY = -4 * S * k;
+      g.fillStyle = fill; g.fill();
+      g.shadowColor = 'transparent'; g.clip();
+      lights.forEach(l => glow(...l));
+      g.restore();
+    };
+    const rim = (edge, a, fade) => {
+      g.save(); path(edge); g.setTransform(T); g.lineCap = 'round';
+      [[16, .06], [8, .12], [3.5, .25], [1.4, .85]].forEach(([w, o]) => {
+        g.lineWidth = w * S;
+        g.strokeStyle = fade ? stops(g.createLinearGradient(0, 0, W, 0), fade.map(([p, v]) => [p, `rgba(225,246,255,${v * o * a})`])) : `rgba(225,246,255,${o * a})`;
+        g.stroke();
+      });
+      g.restore();
+    };
+    const BR = [[1700, 960], [-30, 960]];
+    const hill = [-20, 402, 40, 372, 100, 366, 165, 368, 290, 374, 390, 450, 550, 450, 640, 450, 700, 420, 780, 380];
+    const band = [-20, 576, 170, 565, 420, 490, 640, 455, 800, 420, 950, 380, 1100, 330];
+    const lip = [-20, 842, 250, 765, 420, 665, 640, 445, 850, 260, 1040, 105, 1262, -8];
+    const fold = [330, 690, 520, 590, 800, 455, 1060, 285, 1260, 160, 1450, 100, 1690, 90];
+    const swell = [200, 765, 470, 620, 760, 620, 1000, 440, 1130, 340, 1240, 325, 1365, 325, 1500, 325, 1610, 358, 1690, 385];
+    const domeL = [-20, 845, 140, 800, 260, 715, 420, 715, 610, 715, 770, 830, 865, 960];
+    const domeR = [1195, 960, 1300, 730, 1470, 535, 1690, 440];
+
+    g.save(); g.translate(OX, 0); g.scale(X / 1672, H / 941);
+    g.fillStyle = lin(0, 0, 0, 470, [[0, '#4a9cf6'], [.3, '#6fb6fa'], [.55, '#93ccfb'], [.78, '#b5ddfc'], [1, '#c2e4fd']]);
+    g.fillRect(-20, -20, 1720, 980);
+    sheet(hill, [[1700, 380], ...BR], lin(0, 370, 0, 640, [[0, '#62cbe8'], [.3, '#22b6e8'], [1, '#079cf4']]),
+      [[120, 455, 250, 110, '12,170,225', .9], [430, 455, 210, 70, '186,226,250', .9], [20, 385, 160, 60, '130,218,232', .6]], 0);
+    sheet(band, [[1700, 330], ...BR], lin(0, 500, 0, 850, [[0, '#22b0fa'], [.2, '#0670e6'], [.42, '#0589ee'], [.62, '#2aaefa'], [.85, '#0a7cec'], [1, '#0455d8']]),
+      [[0, 640, 260, 90, '0,166,240', .9], [330, 600, 320, 70, '0,92,226', .7]], .18);
+    sheet(lip, [[1700, -20], ...BR], lin(1420, 40, 760, 560, [[0, '#63baf4'], [.35, '#7ac1f1'], [.62, '#4aa6f2'], [.82, '#0f78ec'], [1, '#0456e2']]),
+      [[1640, 20, 300, 130, '160,232,240', .85], [790, 380, 330, 170, '188,222,250', .95], [1030, 260, 260, 130, '160,208,236', .7], [1270, 30, 260, 130, '90,180,244', .6], [520, 640, 260, 130, '0,70,214', .8]], .14);
+    sheet(fold, [[1700, 960], [600, 960]], lin(1500, 90, 1230, 520, [[0, '#70d2f2'], [.2, '#3cc0f4'], [.42, '#0b8cf0'], [.68, '#0160e2'], [1, '#0047cf']]),
+      [[1680, 150, 360, 130, '0,206,240', .9], [1250, 230, 330, 70, '150,206,240', .55], [800, 500, 380, 120, '0,66,220', .95], [1620, 320, 260, 90, '0,76,212', .8]], .24);
+    sheet(swell, [[1700, 960], [200, 960]], lin(1330, 320, 1060, 941, [[0, '#3f9ffa'], [.22, '#1f85f4'], [.5, '#0666e4'], [.78, '#0047cc'], [1, '#0036bc']]),
+      [[1230, 415, 390, 190, '108,192,252', .95], [960, 540, 300, 150, '86,170,248', .7], [430, 730, 360, 120, '62,148,232', .95], [640, 610, 330, 60, '0,66,212', .75], [1060, 950, 420, 220, '0,44,184', .7]], .3);
+    rim(lip, 1, [[0, .9], [.3, .65], [.55, 1], [1, .7]]);
+    rim(fold, .6, [[0, 0], [.35, .1], [.6, .8], [1, .7]]);
+    rim(swell, .42, [[0, 0], [.45, 0], [.7, 1], [1, .8]]);
+    sheet(domeL, [[-30, 960]], lin(0, 780, 760, 960, [[0, '#acd9e6'], [.3, '#6dbbe4'], [.62, '#2f93e4'], [1, '#146ee6']]),
+      [[330, 740, 280, 120, '170,218,240', .7], [640, 960, 300, 170, '20,104,224', .7]], .3);
+    sheet(domeR, [[1700, 960]], lin(1640, 460, 1360, 920, [[0, '#c4e5f8'], [.35, '#7cc0f2'], [.75, '#4b9eee'], [1, '#2f86ea']]),
+      [[1640, 480, 200, 130, '220,240,250', .8], [1660, 850, 260, 220, '86,166,238', .8]], .3);
+    rim(domeL, .75);
+    rim(domeR, .75);
+    g.restore();
+  }
+
   const wall = $('.wall');
   let silkCv = null, rt = 0, lw = 0;
   const paintSilk = () => {
-    if (wallStyle() !== 'ios27') { if (silkCv) { silkCv.remove(); silkCv = null; } return; }
     const r = wall.getBoundingClientRect(), W = Math.max(2, r.width), H = Math.max(2, r.height);
     if (!silkCv) {
       silkCv = Object.assign(doc.createElement('canvas'), { className: 'silk' });
@@ -270,7 +331,7 @@
     const d = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2);
     silkCv.width = Math.round(W * d); silkCv.height = Math.round(H * d);
     const g = silkCv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
-    silk(g, W, H); lw = W;
+    (wallStyle() === 'ios27' ? silk : waves)(g, W, H); lw = W;
   };
   if (wall) {
     doc.addEventListener('tia-wall', paintSilk);
@@ -291,22 +352,17 @@
     ['.note',        { bezel: 12, str: 8,  curve: 1.8, disp: .016,  sat: 1.35 }]
   ];
   const DEF = { bezel: 20, str: 14, curve: 2.2, disp: .020, sat: 1.40 };
-  const BLOBS = [
-    ['b3', .62, .62, [[0, '#e2f1f5'], [.55, '#a9d0dc'], [1, '#7fb4c6']]],
-    ['b2', .76, .16, [[0, '#c9f8ea'], [.32, '#72ddc5'], [.68, '#31b3a4'], [1, '#1b8892']]],
-    ['b1', .26, .80, [[0, '#8fa9f6'], [.36, '#4263e2'], [.70, '#1f33aa'], [1, '#0d1b6c']]],
-    ['b4', .30, .28, [[0, '#86d6ff'], [.52, '#3590f6'], [1, '#1747c9']]]
-  ];
   const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D uWall; uniform vec2 uRes, uView, uPtr; uniform float uDpr, uRadius, uScroll, uBlur, uMag, uPress;
+uniform sampler2D uWall, uSoft; uniform float uFrost; uniform vec2 uRes, uView, uPtr; uniform float uDpr, uRadius, uScroll, uBlur, uMag, uPress;
 uniform vec4 uRect, uM1; uniform vec2 uM2;
 float sdBox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 vec3 wall(vec2 p){ return texture2D(uWall, clamp((p - vec2(0., uScroll)) / uView, 0., 1.)).rgb; }
+vec3 soft(vec2 p){ return texture2D(uSoft, clamp((p - vec2(0., uScroll)) / uView, 0., 1.)).rgb; }
 void main(){
   vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr;
   vec2 hb = uRect.zw * .5, c = uRect.xy + hb, q = p - c;
@@ -332,6 +388,7 @@ void main(){
     col += vec3(wall(o + dr).r, wall(o + dg).g, wall(o + db).b);
   }
   col /= 24.;
+  col = mix(col, vec3(soft(p + dr).r, soft(p + dg).g, soft(p + db).b), uFrost);
   float l = dot(col, vec3(.299, .587, .114));
   col = mix(vec3(l), col, uM2.y);
   vec2 mid = uRect.xy + uRect.zw * .5, arm = uRect.zw * .3;
@@ -342,11 +399,12 @@ void main(){
   col = mix(col, vec3(1.), uPress * (.04 + .12 * t));
   col *= 1. + .12 * t * t * dot(n, vec2(-.45, -.89));
   col *= 1. - .07 * smoothstep(1.2, 2.5, depth) * (1. - smoothstep(3., 9., depth));
-  vec3 base = wall(p + dg);
+  vec3 base = mix(wall(p + dg), soft(p + dg), uFrost);
   vec3 edge = mix(vec3(dot(base, vec3(.299, .587, .114))), base, 1.2) * 1.1 + .08;
   float rim = 1. - smoothstep(.4, 1.3, abs(depth - .8));
   float lit = dot(n, vec2(-.45, -.89));
   col = mix(col, clamp(edge, 0., 1.), rim * clamp(.28 + .34 * max(lit, 0.) + .10 * max(-lit, 0.) + .20 * cur + .20 * uPress, 0., 1.));
+  col += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .004 * uFrost;
   col = clamp(col, 0., 1.);
   gl_FragColor = vec4(col * a, a);
 }`;
@@ -373,10 +431,12 @@ void main(){
     const loc = gl.getAttribLocation(prog, 'a');
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = {};
-    ['uWall', 'uRes', 'uView', 'uPtr', 'uDpr', 'uRadius', 'uScroll', 'uBlur', 'uMag', 'uPress', 'uRect', 'uM1', 'uM2'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
-    const tex = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
-    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([p, v]) => gl.texParameteri(gl.TEXTURE_2D, p, v));
+    ['uWall', 'uRes', 'uView', 'uPtr', 'uDpr', 'uRadius', 'uScroll', 'uBlur', 'uFrost', 'uSoft', 'uMag', 'uPress', 'uRect', 'uM1', 'uM2'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    [1, 0].forEach(unit => {
+      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([p, v]) => gl.texParameteri(gl.TEXTURE_2D, p, v));
+    });
+    gl.uniform1i(U.uSoft, 1);
     gl.uniform1i(U.uWall, 0);
     gl.enable(gl.SCISSOR_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(0, 0, 0, 0);
@@ -387,29 +447,39 @@ void main(){
     const ptr = { x: -1e4, y: -1e4 };
     const bodyH = () => Math.ceil(doc.body.getBoundingClientRect().height);
 
+    function frost(src) {
+      const w = Math.max(2, Math.ceil(src.width / 4)), h = Math.max(2, Math.ceil(src.height / 4)), R = 8;
+      const c = Object.assign(doc.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d');
+      g.drawImage(src, 0, 0, w, h);
+      const img = g.getImageData(0, 0, w, h);
+      let a = img.data, b = new Uint8ClampedArray(a);
+      const pass = (lines, len, step, jump) => {
+        for (let l = 0; l < lines; l++) for (let ch = 0; ch < 3; ch++) {
+          const o = l * jump + ch, at = i => a[o + Math.max(0, Math.min(len - 1, i)) * step];
+          let sum = 0;
+          for (let i = -R; i <= R; i++) sum += at(i);
+          for (let i = 0; i < len; i++) { b[o + i * step] = sum / (2 * R + 1); sum += at(i + R + 1) - at(i - R); }
+        }
+        [a, b] = [b, a];
+      };
+      for (let n = 0; n < 3; n++) { pass(h, w, 4, w * 4); pass(w, h, w * 4, 4); }
+      img.data.set(a);
+      g.putImageData(img, 0, 0);
+      return c;
+    }
+
     function paintWall() {
-      const k = .5, wc = Object.assign(doc.createElement('canvas'), { width: Math.max(2, Math.ceil(W * k)), height: Math.max(2, Math.ceil(H * k)) });
+      const k = 1, wc = Object.assign(doc.createElement('canvas'), { width: Math.max(2, Math.ceil(W * k)), height: Math.max(2, Math.ceil(H * k)) });
       const g = wc.getContext('2d'); g.scale(k, k);
-      const ang = 160 * Math.PI / 180, dx = Math.sin(ang), dy = -Math.cos(ang), len = Math.abs(W * dx) + Math.abs(H * dy);
-      const lg = g.createLinearGradient(W / 2 - dx * len / 2, H / 2 - dy * len / 2, W / 2 + dx * len / 2, H / 2 + dy * len / 2);
       const i27 = wallStyle() === 'ios27';
-      (i27 ? [[0, '#d8c7ad'], [.6, '#b09b82'], [1, '#8a7f88']] : [[0, '#bcd9e2'], [.6, '#8fbccb'], [1, '#6fa5bd']]).forEach(([o, c]) => lg.addColorStop(o, c));
-      g.fillStyle = lg; g.fillRect(0, 0, W, H);
-      if (i27) silk(g, W, H);
-      else BLOBS.forEach(([cls, bx, by, stops]) => {
-        const el = wall.querySelector('.' + cls); if (!el) return;
-        const r = el.getBoundingClientRect(), ox = r.left + bx * r.width, oy = r.top + by * r.height;
-        const R = Math.max(Math.hypot(ox - r.left, oy - r.top), Math.hypot(ox - r.right, oy - r.top), Math.hypot(ox - r.left, oy - r.bottom), Math.hypot(ox - r.right, oy - r.bottom));
-        const rg = g.createRadialGradient(ox, oy, 0, ox, oy, R);
-        stops.forEach(([o, col]) => rg.addColorStop(o, col));
-        g.save(); g.beginPath(); g.arc(r.left + r.width / 2, r.top + r.height / 2, r.width / 2, 0, Math.PI * 2); g.clip();
-        g.fillStyle = rg; g.fillRect(r.left, r.top, r.width, r.height); g.restore();
-      });
+      (i27 ? silk : waves)(g, W, H);
       const sg = g.createLinearGradient(0, 0, 0, H);
-      sg.addColorStop(0, i27 ? 'rgba(30,20,12,.30)' : 'rgba(8,34,68,.28)'); sg.addColorStop(1, i27 ? 'rgba(30,20,12,.38)' : 'rgba(8,34,68,.22)');
+      sg.addColorStop(0, i27 ? 'rgba(30,20,12,.30)' : 'rgba(8,34,68,.24)'); sg.addColorStop(1, i27 ? 'rgba(30,20,12,.38)' : 'rgba(8,34,68,.18)');
       g.fillStyle = sg; g.fillRect(0, 0, W, H);
-      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.activeTexture(gl.TEXTURE0);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, wc);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, frost(wc));
     }
 
     const collect = () => {
@@ -446,6 +516,7 @@ void main(){
       gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
       gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform2f(U.uView, W, H); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uScroll, sy); gl.uniform1f(U.uBlur, 24 - .2 * glass);
       gl.uniform2f(U.uPtr, ptr.x, ptr.y);
+      gl.uniform1f(U.uFrost, Math.max(0, 1 - glass / 60));
       gl.uniform1f(U.uMag, k0);
       for (const [it, rc] of vis) {
         const m = it.m, sc = it.el.offsetWidth ? rc.width / it.el.offsetWidth : 1;
