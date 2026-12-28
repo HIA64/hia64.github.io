@@ -18,12 +18,11 @@
   --sh-l: inset 0 7px 14px -9px rgba(255, 255, 255, .16), inset 0 -10px 18px -12px rgba(0, 0, 0, .40), 0 3px 10px rgba(0, 0, 0, calc(.20 * var(--gh)));
 }
 html[data-wall="ios27"] { --w1: 255 244 230; --w2: 255 235 210; --w3: 120 80 50; --w4: 88 66 48; --w5: 88 66 48; --t1: 78 58 42; --t2: 88 66 48; }
-html.potato {
+html.potato, html:not([data-design="md3"]) {
   --inner: inset 0 1px 0 rgba(232, 252, 255, calc(.50 * var(--gh))), inset 0 -1px 0 rgba(8, 40, 110, calc(.20 * var(--gh))), inset 2px 3px 8px -4px rgba(150, 230, 255, calc(.45 * var(--gh))), inset -2px -3px 8px -4px rgba(120, 150, 255, calc(.32 * var(--gh))), inset 0 -10px 16px -10px rgba(160, 225, 255, calc(.22 * var(--gh)));
   --inner-s: inset 0 1px 0 rgba(232, 252, 255, calc(.55 * var(--gh))), inset 0 -1px 0 rgba(8, 40, 110, calc(.16 * var(--gh))), inset 1px 2px 4px -3px rgba(150, 230, 255, calc(.50 * var(--gh)));
   --inner-btn: var(--inner), inset 0 7px 10px -6px rgba(240, 253, 255, calc(.26 * var(--gh)));
   --elev-1: 0 8px 22px rgba(0, 0, 0, calc(.26 * var(--ge))), 0 1px 4px rgba(0, 0, 0, calc(.14 * var(--ge)));
-  --elev-2: var(--elev-1);
   --elev-s: 0 3px 8px rgba(0, 0, 0, calc(.20 * var(--ge)));
 }
 @property --hl { syntax: '<number>'; inherits: false; initial-value: 0; }
@@ -54,18 +53,16 @@ main { flex: 1; }
   --bf: blur(var(--gb)) saturate(145%) brightness(1.02);
   -webkit-backdrop-filter: var(--bf); backdrop-filter: var(--bf);
   box-shadow: var(--inner), var(--elev-1);
-  background: var(--tint);
+  --tint: rgba(255, 255, 255, .05); background: var(--tint);
 }
-.glass, .lite { --tint: rgba(255, 255, 255, .05); }
-.lite {  --bf: blur(var(--gb)) saturate(145%) brightness(1.02); isolation: isolate; }
+.lite { isolation: isolate; }
 .widget, .card { --reach: 18px; }
 .btn { --reach: 14px; }
 .ver { --reach: 10px; }
 .glass::before, .lite::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; transition: --hl .7s; mix-blend-mode: overlay;
   background:
-    radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, var(--hl)), transparent 75%),
-    linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .22) 35%, rgba(0, 0, 0, .10));
+    radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, var(--hl)), transparent 75%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
 }
 .glass:hover::before, .lite:hover::before { --hl: .20; transition-duration: .18s; }
@@ -279,7 +276,6 @@ html.potato .lite {
 }
 html.potato .lite::before, html.potato .wall::after { display: none; }
 html.potato .ver .go { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
-html.potato .note-clip { transition: none; }
 html.potato body { text-shadow: 0 1px 3px rgba(0, 0, 0, .22); }
 html.potato .hero h1, html.potato .page-head h1, html.potato .widget .w-num { text-shadow: 0 2px 12px rgba(0, 0, 0, .30); }
 html.potato .reveal.in, html.potato .hero .btn, html.potato .hero h1, html.potato .hero p.sub, html.potato .page-head h1, html.potato .page-head p, html.potato .segmented { animation-delay: 0s !important; animation-duration: .3s !important; }
@@ -397,3 +393,14 @@ html.potato .ver { animation: tileIn .28s ease-out backwards; animation-delay: c
 .ver.lite:not(.off):hover { box-shadow: var(--sh-l), var(--elev-2); }
 .ver.off.lite:hover { box-shadow: var(--sh-l); }
 html.potato .ver.lite, html.potato .ver.lite:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+html:not([data-design="md3"]) {
+  --rim: calc(.17 * var(--gh));
+  --inner: inset 0 0 0 1px rgba(232, 252, 255, var(--rim));
+  --inner-s: var(--inner);
+  --inner-btn: var(--inner);
+  --sh-l: var(--inner), 0 3px 10px rgba(0, 0, 0, calc(.20 * var(--gh)));
+}
+html.potato:not([data-design="md3"]) { --rim: .26; --elev-2: var(--elev-1); }
+html:not([data-design="md3"]) .nav-pill.glass { box-shadow: inset 0 0 0 1px rgba(232, 252, 255, .26), var(--elev-1); }
+html.potato:not([data-design="md3"]) .glass::before, html:not([data-design="md3"]) .nav-pill.glass::before { display: none; }
+html.potato .foot .glass { --bf: none; }
