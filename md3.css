@@ -189,7 +189,7 @@ html[data-design="md3"] {
   & .sm-seg button::before { content:""; flex:none; width:16px; height:16px; background:currentColor; -webkit-mask:var(--si) center/contain no-repeat; mask:var(--si) center/contain no-repeat; }
   & [data-ds="glass"] { --si:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5S5 10 5 15a7 7 0 0 0 14 0c0-5-7-12.5-7-12.5z'/%3E%3C/svg%3E"); }
   & [data-ds="md3"] { --si:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 2l5 9H2z'/%3E%3Ccircle cx='17.5' cy='6.5' r='4.5'/%3E%3Crect x='7' y='13' width='10' height='9' rx='2'/%3E%3C/svg%3E"); }
-  & :is(#sm-wall-label,[aria-labelledby="sm-wall-label"],label[for="sm-glass"],#sm-glass) { display:none; }
+  & :is(#sm-wall-label,[aria-labelledby="sm-wall-label"],label[for="sm-glass"],.sm-glass-wrap) { display:none; }
 
   & .topnav { top:0; padding:0; }
   & .topnav .nav-pill { width:100%; height:64px; padding:0 var(--sp-4) 0 var(--sp-6); gap:0; border-radius:0; background:transparent; transform:none; animation:none; cursor:auto; pointer-events:auto; transition:background .2s; }

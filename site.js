@@ -50,6 +50,8 @@
 
   const nav = $('.topnav');
   if (nav) {
+    const pill = nav.querySelector('.nav-pill');
+    if (pill) pill.addEventListener('animationend', e => { if (e.animationName === 'dropIn') pill.style.animation = 'none'; });
     const rest = nav.querySelector('.nav-rest');
     const measure = () => rest && rest.style.setProperty('--rest-w', (rest.scrollWidth + 8) + 'px');
     let compact = false, dir = 0, lastY = scrollY, anchor = lastY;
@@ -128,18 +130,39 @@
       '<span class="sm-title" id="sm-wall-label">Wallpaper Style:</span>' +
       '<div class="sm-seg" role="radiogroup" aria-labelledby="sm-wall-label"><button type="button" role="radio" data-wall="ios26" aria-checked="true">iOS 26</button><button type="button" role="radio" data-wall="ios27" aria-checked="false">iOS 27</button></div>' +
       '<label class="sm-title" for="sm-glass">Liquid Glass Intensity: <span id="sm-glass-val">60</span>%</label>' +
-      '<input id="sm-glass" class="sm-range" type="range" min="0" max="100" step="1" value="60">';
+      '<div class="sm-glass-wrap">' +
+      '<span class="sm-glass-ic hi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="4"/><rect x="8" y="2" width="13" height="13" rx="4"/></svg></span>' +
+      '<span class="sm-track"><input id="sm-glass" class="sm-range" type="range" min="0" max="100" step="1" value="60"></span>' +
+      '<span class="sm-glass-ic lo" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="4"/><rect x="8" y="2" width="13" height="13" rx="4"/></svg></span>' +
+      '</div>';
     doc.body.appendChild(menu);
     const place = () => {
       const r = btn.getBoundingClientRect(), w = menu.offsetWidth;
-      menu.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + 'px';
-      menu.style.top = (r.bottom + 10) + 'px';
+      menu.style.left = Math.round(Math.max(8, Math.min(r.right - w, innerWidth - w - 8))) + 'px';
+      menu.style.top = Math.round(r.bottom + 10) + 'px';
     };
-    const show = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', open); if (open) place(); };
-    btn.addEventListener('click', () => show(menu.hidden));
+    let closeT = 0;
+    const CLOSE_MS = 200;
+    const show = open => {
+      clearTimeout(closeT);
+      btn.setAttribute('aria-expanded', open);
+      if (open) {
+        menu.classList.remove('closing');
+        menu.hidden = false;
+        place();
+      } else {
+        if (menu.hidden) return;
+        if (reduce) { menu.hidden = true; return; }
+        menu.classList.add('closing');
+        closeT = setTimeout(() => { menu.hidden = true; menu.classList.remove('closing'); }, CLOSE_MS);
+      }
+    };
+    btn.addEventListener('click', () => show(menu.hidden || menu.classList.contains('closing')));
     doc.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) show(false); });
     doc.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { show(false); btn.focus(); } });
     addEventListener('resize', () => { if (!menu.hidden) place(); });
+    const navPill = $('.nav-pill');
+    if (navPill && window.ResizeObserver) new ResizeObserver(() => { if (!menu.hidden) place(); }).observe(navPill);
     if (nav) new MutationObserver(() => { if (nav.classList.contains('compact')) show(false); }).observe(nav, { attributes: true, attributeFilter: ['class'] });
 
     const sw = menu.querySelector('.lite-toggle'), radios = menu.querySelectorAll('[data-wall]');
@@ -169,8 +192,8 @@
       }));
     }));
     const gr = menu.querySelector('#sm-glass'), gv = menu.querySelector('#sm-glass-val');
-    const showG = () => { gr.value = glass; gv.textContent = Math.round(glass); gr.style.setProperty('--p', glass + '%'); };
-    gr.addEventListener('input', () => { setGlass(gr.value, true); gv.textContent = gr.value; gr.style.setProperty('--p', gr.value + '%'); });
+    const showG = () => { gr.value = glass; gv.textContent = Math.round(glass); gr.style.setProperty('--f', glass / 100); };
+    gr.addEventListener('input', () => { setGlass(gr.value, true); gv.textContent = gr.value; gr.style.setProperty('--f', gr.value / 100); });
     gr.addEventListener('dblclick', () => { setGlass(GLASS_DEF, true); showG(); });
     const ds = menu.querySelectorAll('[data-ds]'), theme = $('meta[name="theme-color"]');
     const markDs = () => {
