@@ -180,11 +180,15 @@ html[data-design="md3"] {
   & .sm-title { margin:var(--sp-4) 0 var(--sp-2); color:var(--on-surface-variant); font-size:var(--label-l); font-weight:var(--w-label); }
   & .lite-toggle { display:none; }
   & #sm-ds-label { margin-top:0; }
-  & .sm-seg { border:1px solid var(--outline); border-radius:var(--shape-s); overflow:hidden; }
-  & .sm-seg button { min-height:40px; padding:var(--sp-1); background:transparent; color:var(--on-surface); line-height:1.25; }
-  & .sm-seg button + button { border-left:1px solid var(--outline); }
-  & .sm-seg button[aria-checked="true"] { background:var(--secondary-container); color:var(--on-secondary-container); }
-  & .sm-seg button:focus-visible { outline-offset:-3px; }
+  & .sm-seg { display:flex; gap:3px; border:0; }
+  & .sm-seg button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:0 var(--sp-2); border:0; border-radius:8px; background:var(--secondary-container); color:var(--on-secondary-container); font-weight:var(--w-label); white-space:nowrap; transition:border-radius .35s var(--spring), flex-grow .35s var(--spring), background-color .2s; }
+  & .sm-seg button:first-child { border-radius:22px 8px 8px 22px; }
+  & .sm-seg button:last-child { border-radius:8px 22px 22px 8px; }
+  & .sm-seg button[aria-checked="true"] { flex-grow:1.2; border-radius:22px; background:var(--primary); color:var(--on-primary); }
+  & .sm-seg button:active { border-radius:14px; }
+  & .sm-seg button::before { content:""; flex:none; width:16px; height:16px; background:currentColor; -webkit-mask:var(--si) center/contain no-repeat; mask:var(--si) center/contain no-repeat; }
+  & [data-ds="glass"] { --si:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5S5 10 5 15a7 7 0 0 0 14 0c0-5-7-12.5-7-12.5z'/%3E%3C/svg%3E"); }
+  & [data-ds="md3"] { --si:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 2l5 9H2z'/%3E%3Ccircle cx='17.5' cy='6.5' r='4.5'/%3E%3Crect x='7' y='13' width='10' height='9' rx='2'/%3E%3C/svg%3E"); }
   & :is(#sm-wall-label,[aria-labelledby="sm-wall-label"],label[for="sm-glass"],#sm-glass) { display:none; }
 
   & .topnav { top:0; padding:0; }
@@ -226,13 +230,15 @@ html[data-design="md3"] {
 .sm-pal-wrap { display:none; }
 html[data-design="md3"] {
   & .sm-pal-wrap { display:block; }
-  & .sm-pal { display:flex; justify-content:space-between; }
-  & .sm-pal button { width:36px; height:36px; padding:0; border:0; border-radius:50%; cursor:pointer; }
-  & .sm-pal button[aria-checked="true"] { box-shadow:inset 0 0 0 3px var(--surface-container-high), 0 0 0 2px var(--on-surface); }
+  & .sm-pal { display:flex; justify-content:space-between; padding:2px; }
+  & .sm-pal button { position:relative; width:40px; height:40px; padding:0; border:0; border-radius:50%; background:none; cursor:pointer; transition:border-radius .35s var(--spring), box-shadow .2s; }
+  & .sm-pal button::before { content:""; position:absolute; inset:1px; border-radius:50%; background:conic-gradient(from -90deg, var(--a) 0 180deg, var(--c) 0 270deg, var(--b) 0); transition:inset .35s var(--spring), border-radius .35s var(--spring); }
+  & .sm-pal button[aria-checked="true"] { border-radius:14px; box-shadow:0 0 0 2px var(--primary); }
+  & .sm-pal button[aria-checked="true"]::before { inset:4px; border-radius:10px; }
+  & .sm-pal [data-ac="teal"] { --a:#80d5d2; --b:#324b4a; --c:#8fb0d8; }
+  & .sm-pal [data-ac="yellow"] { --a:#e6c96e; --b:#585033; --c:#d3a26c; }
+  & .sm-pal [data-ac="blue"] { --a:#9db6ff; --b:#3f4a66; --c:#d596d8; }
+  & .sm-pal [data-ac="green"] { --a:#8ed88f; --b:#3a4f3a; --c:#7fc8d6; }
+  & .sm-pal [data-ac="purple"] { --a:#c3adff; --b:#4a4262; --c:#e295ad; }
+  & .sm-pal [data-ac="pink"] { --a:#ffa9c0; --b:#613f48; --c:#e8ae74; }
 }
-html[data-design="md3"] .sm-pal [data-ac="teal"] { background:#00a39f; }
-html[data-design="md3"] .sm-pal [data-ac="yellow"] { background:#f2c200; }
-html[data-design="md3"] .sm-pal [data-ac="blue"] { background:#2f6fed; }
-html[data-design="md3"] .sm-pal [data-ac="green"] { background:#2e9e44; }
-html[data-design="md3"] .sm-pal [data-ac="purple"] { background:#7c4dff; }
-html[data-design="md3"] .sm-pal [data-ac="pink"] { background:#e0407b; }

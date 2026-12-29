@@ -151,15 +151,26 @@
       if (!on && /[?&]fx=low/.test(location.search)) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
       markSw(); fire('tia-mode');
     });
+    let wallT = 0;
+    menu.addEventListener('click', e => {
+      const b = closest(e, '.sm-seg button');
+      if (b && !md3() && !reduce && b.getAttribute('aria-checked') !== 'true') b.parentNode.animate([{ scale: '1 1' }, { scale: '1.14 .86', offset: .35 }, { scale: '.97 1.04', offset: .7 }, { scale: '1 1' }], { duration: 620, easing: 'ease-out', pseudoElement: '::before' });
+    }, true);
     radios.forEach(b => b.addEventListener('click', () => {
       const v = b.dataset.wall;
-      if (v === 'ios27') root.setAttribute('data-wall', v); else root.removeAttribute('data-wall');
+      radios.forEach(r => r.setAttribute('aria-checked', r === b));
       store('tia-wall', v === 'ios27' ? v : null);
-      markWall(); fire('tia-wall');
+      clearTimeout(wallT);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        wallT = setTimeout(() => {
+          if (v === 'ios27') root.setAttribute('data-wall', v); else root.removeAttribute('data-wall');
+          fire('tia-wall');
+        });
+      }));
     }));
     const gr = menu.querySelector('#sm-glass'), gv = menu.querySelector('#sm-glass-val');
-    const showG = () => { gr.value = glass; gv.textContent = Math.round(glass); };
-    gr.addEventListener('input', () => { setGlass(gr.value, true); gv.textContent = gr.value; });
+    const showG = () => { gr.value = glass; gv.textContent = Math.round(glass); gr.style.setProperty('--p', glass + '%'); };
+    gr.addEventListener('input', () => { setGlass(gr.value, true); gv.textContent = gr.value; gr.style.setProperty('--p', gr.value + '%'); });
     gr.addEventListener('dblclick', () => { setGlass(GLASS_DEF, true); showG(); });
     const ds = menu.querySelectorAll('[data-ds]'), theme = $('meta[name="theme-color"]');
     const markDs = () => {
