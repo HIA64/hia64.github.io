@@ -271,8 +271,8 @@ html.potato .glass {
   background: rgba(255, 255, 255, .07);
 }
 html.potato .lite {
-  --bf: blur(calc(var(--gb) * .7)) saturate(145%) brightness(1.02); box-shadow: var(--sh-l);
-  background: rgba(255, 255, 255, .09);
+  --bf: none; box-shadow: var(--sh-l);
+  background: rgba(255, 255, 255, .11);
 }
 html.potato .lite::before, html.potato .wall::after { display: none; }
 html.potato .ver .go { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
