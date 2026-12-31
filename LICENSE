@@ -1,21 +1,24 @@
-MIT License
-
+Terraria Internet Archive (TIA) Custom License
 Copyright (c) 2026 HIA64
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Ownership of Original Code & Design
+All original source code, structure, and styling created for the Terraria Internet Archive website—specifically the HTML markup, JavaScript logic, and custom CSS stylesheets — are the intellectual property of HIA64.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. Visual Design & Inspiration
+The user interface and visual aesthetic of this project are original implementations written from scratch in pure HTML, CSS, and JavaScript. While visually inspired by the design languages of Google Material Design 3 (Material You) and Apple Liquid Glass, this project does not contain, redistribute, or copy any proprietary assets, source code, or copyrighted materials from Google LLC or Apple Inc.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+3. Third-Party Trademarks & Archived Content
+Terraria® is a registered trademark of Re-Logic. This project is an independent, non-commercial digital preservation initiative and is not affiliated with, endorsed by, or sponsored by Re-Logic.
+HIA64 claims no ownership over any archived Terraria modifications, tools, music packs, or external files linked or cataloged on this website. All rights to those modifications belong strictly to their original authors and teams.
+
+4. Bug Reports & Support Disclaimer
+All archived builds and website materials are provided "AS IS", without warranty of any kind. Do NOT contact the original mod authors regarding bugs, crashes, or compatibility issues found in legacy builds hosted or indexed by this archive. All inquiries, bug reports, or takedown requests must be directed exclusively to HIA64 (via Discord or a7879531@gmail.com).
+
+5. Permissions (Use, Modification & Re-design)
+You are free to view, fork, study, modify, adapt, and re-theme the website's HTML, CSS, and JavaScript code for your own non-commercial or personal projects, provided that:
+Clear and visible attribution is given to HIA64 as the original author of the codebase, including a direct link back to the original repository (https://github.com/HIA64/hia64.github.io).
+Any modified versions clearly indicate that changes were made to the original work.
+
+6. Restrictions (No Blatant Re-uploads or Mirrors)
+You may NOT copy, mirror, host, or re-upload this website or repository verbatim (or with trivial/cosmetic-only changes) under your own name, domain, or account.
+Commercial use, monetization, or paywalling of this codebase or the archived links is strictly prohibited.
