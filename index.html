@@ -1,19 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-design="md3">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#8fbccb">
+  <meta name="theme-color" content="#5cacfc">
   <meta name="google-site-verification" content="1GAhchVLc4p0KynuqEPmjgDlrk3_LFb9z2mRH9HQvnA" />
   <title>Terraria Internet Archive</title>
   <meta name="description" content="A structured, non-commercial archive of legacy Terraria mods, tools and historical builds: Calamity Mod, tConfig, tAPI, tModLoader utilities and more.">
-  <script>(function(d){d.classList.add('js');var l=/[?&]fx=low(?:&|$)/.test(location.search);try{if(l)localStorage.setItem('tia-lite','1');else l=localStorage.getItem('tia-lite')==='1'}catch(e){}if(l)d.classList.add('potato')})(document.documentElement)</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script>(function(d){d.classList.add('js');try{if(localStorage.getItem('tia-design')==='glass')d.removeAttribute('data-design')}catch(e){}try{var a=localStorage.getItem('tia-accent');if(/^(yellow|blue|green|purple|pink)$/.test(a))d.setAttribute('data-accent',a)}catch(e){}var l=/[?&]fx=low(?:&|$)/.test(location.search);try{if(l)localStorage.setItem('tia-light','1');else l=localStorage.getItem('tia-light')==='1'}catch(e){}try{if(localStorage.getItem('tia-wall'))d.setAttribute('data-wall','27-style')}catch(e){}try{var g=localStorage.getItem('tia-glass');if(g!==null&&g!==''&&isFinite(+g)){g=Math.max(0,Math.min(100,+g));d.style.setProperty('--gi',(g<=50?g/50:1+(g-50)/50*.9).toFixed(3))}}catch(e){}if(l)d.classList.add('light')})(document.documentElement)</script>
   <link rel="preconnect" href="https://cdn.simpleicons.org" crossorigin>
+  <link rel="preload" href="fonts/roboto-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap"></noscript>
+  <link rel="stylesheet" href="md3.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%238fbccb'/%3E%3Ccircle cx='12' cy='11' r='6' fill='%23fff' fill-opacity='.75'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -31,10 +29,7 @@
         <a href="catalog.html">Catalog</a>
         <a href="disclaimer.html">Disclaimer</a>
       </nav>
-        <button class="lite-toggle" type="button" role="switch" aria-checked="false" aria-label="Lite mode: simplified CSS rendering" title="Lite mode">
-          <svg class="potato" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-24 12 12)"><path d="M2.9 13.1C2.5 9.3 6.3 6 11.5 5.8c5.2-.2 9.9 1.5 10.5 5.3.6 3.8-3.4 7.2-8.7 7.4-5.1.2-9.9-1.5-10.4-5.4Z" fill="#e0b975" stroke="#a97b3f" stroke-width="1.2"/><circle cx="8" cy="10.6" r=".9" fill="#a97b3f"/><circle cx="14.6" cy="9.6" r=".8" fill="#a97b3f"/><circle cx="12.2" cy="14.4" r="1" fill="#a97b3f"/><circle cx="18" cy="13" r=".7" fill="#a97b3f"/><circle cx="6.2" cy="14" r=".6" fill="#a97b3f"/></g></svg>
-          <span class="lever"><i></i></span>
-        </button>
+        <button class="settings-btn" type="button" aria-label="Settings" title="Settings" aria-haspopup="true" aria-expanded="false" aria-controls="settings-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.03 4.66 L10.61 2.10 L13.39 2.10 L13.97 4.66 L15.80 5.42 L18.02 4.01 L19.99 5.98 L18.58 8.20 L19.34 10.03 L21.90 10.61 L21.90 13.39 L19.34 13.97 L18.58 15.80 L19.99 18.02 L18.02 19.99 L15.80 18.58 L13.97 19.34 L13.39 21.90 L10.61 21.90 L10.03 19.34 L8.20 18.58 L5.98 19.99 L4.01 18.02 L5.42 15.80 L4.66 13.97 L2.10 13.39 L2.10 10.61 L4.66 10.03 L5.42 8.20 L4.01 5.98 L5.98 4.01 L8.20 5.42 Z"/><circle cx="12" cy="12" r="3.1"/></svg></button>
     </div>
   </div>
 </header>
@@ -45,22 +40,24 @@
       <h1>Terraria Internet Archive</h1>
       <p class="sub">A structured, non-commercial archive of legacy mods, tools and historical builds: from the tConfig and tAPI eras to old tModLoader releases.</p>
 
-      <div class="buttons">
-        <a class="btn glass prime" href="catalog.html">Browse the catalog</a>
-        <a class="btn glass" href="https://discord.gg/8PgNAY9gZc">
-          <img class="ic" width="22" height="22" decoding="async" src="https://cdn.simpleicons.org/discord/ffffff" alt="">
-          <span class="lbl">Full access to the archive<small>(our Discord Server)</small></span>
-        </a>
-        <a class="btn glass dim" href="https://www.youtube.com/@HIA64">
-          <img class="ic" width="22" height="22" decoding="async" src="https://cdn.simpleicons.org/youtube/ffffff" alt="">
-          <span class="lbl">YouTube channel<small>(inactive)</small></span>
-        </a>
-      </div>
+      <div class="hero-card">
+        <div class="buttons">
+          <a class="btn glass prime" href="catalog.html">Browse the catalog</a>
+          <a class="btn glass" href="https://discord.gg/8PgNAY9gZc">
+            <img class="ic" width="22" height="22" decoding="async" src="https://cdn.simpleicons.org/discord/ffffff" alt="">
+            <span class="lbl">Full access to the archive<small>(our Discord Server)</small></span>
+          </a>
+          <a class="btn glass dim" href="https://www.youtube.com/@HIA64">
+            <img class="ic" width="22" height="22" decoding="async" src="https://cdn.simpleicons.org/youtube/ffffff" alt="">
+            <span class="lbl">YouTube channel<small>(inactive)</small></span>
+          </a>
+        </div>
 
-      <div class="widgets">
-        <div class="widget glass reveal" style="--d:0ms"><span class="w-label">Calamity Mod</span><b class="w-num" data-count="31">0</b><span class="w-sub">builds archived</span></div>
-        <div class="widget glass wide reveal" style="--d:90ms"><span class="w-label">We have currently archived</span><b class="w-num" data-count="70" data-prefix="Over ">Over 0</b><span class="w-sub">versions of various mods</span></div>
-        <div class="widget glass reveal" style="--d:180ms"><span class="w-label">Eras covered</span><b class="w-num" data-count="5" data-suffix="+">0</b><span class="w-sub">of Terraria modding</span></div>
+        <div class="widgets">
+          <div class="widget glass reveal" style="--d:0ms"><span class="w-label">Calamity Mod</span><b class="w-num" data-count="31">0</b><span class="w-sub">builds archived</span></div>
+          <div class="widget glass wide reveal" style="--d:90ms"><span class="w-label">We have currently archived</span><b class="w-num" data-count="70" data-prefix="Over ">Over 0</b><span class="w-sub">versions of various mods</span></div>
+          <div class="widget glass reveal" style="--d:180ms"><span class="w-label">Eras covered</span><b class="w-num" data-count="5" data-suffix="+">0</b><span class="w-sub">of Terraria modding</span></div>
+        </div>
       </div>
     </div>
 
@@ -68,7 +65,7 @@
       <div class="wrap">
         <h2 class="reveal">A Brief History</h2>
         <div class="panel glass reveal" style="--d:80ms">
-          <p>When the Calamity Mod project permanently shut down and fell apart after the developer scandal, leading to major team members leaving and requesting their work to be removed, it hit me just how fragile custom gaming history actually is. Entire eras of Terraria modding (the tConfig era, early tAPI builds, and old 1.3/1.4 tModLoader utilities) are disappearing because nobody is systematically storing them. Steam Workshop only keeps what is current, and once a project is pulled down or links break, that piece of community history is gone forever. I got tired of watching links rot, so I created the Terraria Internet Archive.</p>
+          <p><span>When the Calamity Mod project permanently shut down and fell apart after the developer scandal, leading to major team members leaving and requesting their work to be removed, it hit me just how fragile custom gaming history actually is. Entire eras of Terraria modding (the tConfig era, early tAPI builds, and old 1.3/1.4 tModLoader utilities) are disappearing because nobody is systematically storing them.</span> <span>Steam Workshop only keeps what is current, and once a project is pulled down or links break, that piece of community history is gone forever. I got tired of watching links rot, so I created the Terraria Internet Archive.</span></p>
         </div>
       </div>
     </section>
@@ -109,7 +106,7 @@
     <div class="wrap">
       <div class="creator glass reveal">
         <b>Are you a mod creator?</b>
-        If you would like to correct the information about your mod in the archive, or want your mod removed from the archive, please contact us by email: <a href="mailto:a7879531@gmail.com">a7879531@gmail.com</a>
+        If you would like to correct the information about your mod in the archive, or want your mod removed from the archive, please contact us by email: <a href="https://mail.google.com/mail/?view=cm&fs=1&to=a7879531@gmail.com" target="_blank" rel="noopener">a7879531@gmail.com</a>
       </div>
       <div class="foot">
         <span class="note glass" id="note"><span class="note-clip"><span class="note-text">Not affiliated with Re-Logic.</span></span></span>
